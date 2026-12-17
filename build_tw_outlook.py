@@ -5,10 +5,14 @@
 
 功能：
 1. 自動檢查必要套件 (yfinance, pandas)。
-2. 使用 yfinance 抓取昨夜美股、匯率與台股基準標的資料，並計算近 3 個月日線 MA5 / MA20 / MA60 與 14 日 RSI。
-3. 使用 Python 內建 urllib.request 與 xml.etree.ElementTree 解析中英文 Google News RSS 各最新 10 則，
-   透過中英文多空關鍵字字典自動標記 [利多]、[利空] 或 [中性] 並計算消息面分數。
-4. 結合美股先行指標 (60%) 與國際新聞情緒 (40%) 計算 0-100 分的盤前多空指數，判定燈號並生成白話盤前推演摘要。
+2. 使用 yfinance 抓取昨夜美股、匯率、原油／黃金避險期貨與台股基準標的資料，
+   並計算台股基準標的近 3 個月日線 MA5 / MA20 / MA60 與 14 日 RSI。
+3. 使用 Python 內建 urllib.request 與 xml.etree.ElementTree 解析四組 Google News RSS：
+   - 財經焦點（中英文各最新 10 則）
+   - 地緣政治與突發黑天鵝雷達（中英文各最新 8 則）
+   透過中英文財經與地緣政治多空關鍵字字典自動標記 [利多]、[利空] 或 [中性] 並計算消息面分數。
+4. 結合美股與宏觀先行指標 (60%) 與國際財經／地緣政治新聞情緒 (40%)，計算 0-100 分的台股盤前多空指數，
+   判定燈號與地緣政治風險等級，並自動生成白話盤前推演摘要。
 5. 輸出深色專業金融風格互動式網頁 tw_premarket_dashboard.html。
 """
 
@@ -18,6 +22,7 @@ import html
 import json
 import math
 import os
+import pathlib
 import re
 import subprocess
 import sys
@@ -54,19 +59,31 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 OUTPUT_HTML = os.path.join(BASE_DIR, "tw_premarket_dashboard.html")
 TW_TZ = timezone(timedelta(hours=8))
 
-# RSS 來源網址
+# RSS 來源網址（財經焦點 + 地緣政治風險雷達）
 RSS_FEEDS = {
     "zh": {
         "name": "中文財經焦點",
         "url": "https://news.google.com/rss/search?q=美股+費半+台積電+台股&hl=zh-TW&gl=TW&ceid=TW:zh-Hant",
+        "limit": 10,
     },
     "en": {
         "name": "英文國際焦點",
         "url": "https://news.google.com/rss/search?q=US+stock+market+semiconductor+Fed&hl=en-US&gl=US&ceid=US:en",
+        "limit": 10,
+    },
+    "geo_zh": {
+        "name": "中文地緣政治與黑天鵝焦點",
+        "url": "https://news.google.com/rss/search?q=台海+OR+中東+OR+戰爭+OR+關稅+OR+制裁+OR+油價+OR+地緣政治&hl=zh-TW&gl=TW&ceid=TW:zh-Hant",
+        "limit": 8,
+    },
+    "geo_en": {
+        "name": "英文地緣政治與黑天鵝焦點",
+        "url": 'https://news.google.com/rss/search?q=geopolitics+OR+war+OR+sanctions+OR+tariffs+OR+"Taiwan+Strait"+OR+"Middle+East"+OR+"oil+prices"&hl=en-US&gl=US&ceid=US:en',
+        "limit": 8,
     },
 }
 
-# 美股與宏觀先行指標設定
+# 美股、宏觀與避險資產先行指標設定（8 張卡片，4x2 對稱排版）
 US_MACRO_SPECS = [
     {"symbol": "TSM", "name": "台積電 ADR", "unit": "USD", "decimals": 2, "desc": "權值王領先指標"},
     {"symbol": "^SOX", "name": "費城半導體指數", "unit": "點", "decimals": 2, "desc": "全球半導體風向球"},
@@ -74,6 +91,8 @@ US_MACRO_SPECS = [
     {"symbol": "^GSPC", "name": "標普 500 指數", "unit": "點", "decimals": 2, "desc": "美股大盤基準"},
     {"symbol": "^VIX", "name": "VIX 恐慌指數", "unit": "點", "decimals": 2, "desc": "市場波動避險情緒"},
     {"symbol": "TWD=X", "name": "美元兌台幣匯率", "unit": "TWD", "decimals": 3, "desc": "升值利外資匯入"},
+    {"symbol": "CL=F", "name": "WTI 原油期貨", "unit": "USD", "decimals": 2, "desc": "地緣衝突與通膨溫度計"},
+    {"symbol": "GC=F", "name": "黃金期貨", "unit": "USD", "decimals": 2, "desc": "國際資金避險指標"},
 ]
 
 # 台股基準標的設定
@@ -83,7 +102,7 @@ TW_BENCHMARK_SPECS = [
     {"symbol": "0050.TW", "name": "元大台灣50", "unit": "元", "decimals": 2},
 ]
 
-# 中英文多空關鍵字字典 (關鍵字: 權重)
+# 中英文財經＋地緣政治多空關鍵字字典 (關鍵字: 權重)
 ZH_BULL_KEYWORDS = {
     "狂飆": 2.0, "飆漲": 2.0, "暴漲": 2.0, "大漲": 1.8, "強彈": 1.8, "大反彈": 1.8,
     "齊噴": 1.8, "創高": 1.8, "歷史新高": 2.0, "新高": 1.5, "反攻": 1.5, "反彈": 1.5,
@@ -92,6 +111,9 @@ ZH_BULL_KEYWORDS = {
     "領漲": 1.3, "買超": 1.3, "上調": 1.3, "調升": 1.3, "樂觀": 1.2, "受惠": 1.2,
     "優於預期": 1.5, "超預期": 1.5, "喜迎": 1.3, "看多": 1.5, "做多": 1.3, "加碼": 1.2,
     "止跌": 1.2, "擴大": 1.0, "成長": 1.0, "噴": 1.2, "翻紅": 1.2, "紅盤": 1.2,
+    # 地緣政治緩和利多詞
+    "停火": 2.0, "停戰": 2.0, "和談": 1.8, "休戰": 1.8, "撤軍": 1.6,
+    "緩解": 1.4, "降溫": 1.3, "鬆綁": 1.5, "豁免": 1.5, "達成協議": 1.8, "談判進展": 1.5,
 }
 
 ZH_BEAR_KEYWORDS = {
@@ -103,6 +125,12 @@ ZH_BEAR_KEYWORDS = {
     "警戒": 1.2, "避險": 1.0, "低於預期": 1.5, "不如預期": 1.5, "虧損": 1.4,
     "承壓": 1.2, "拉回": 1.0, "修正": 1.0, "看空": 1.5, "隱憂": 1.2, "翻黑": 1.2,
     "挫": 1.2, "摔": 1.3, "考驗": 0.8,
+    # 地緣政治衝突與黑天鵝利空詞
+    "戰爭": 2.0, "開戰": 2.2, "戰火": 1.8, "空襲": 2.0, "飛彈": 2.0, "導彈": 2.0,
+    "軍演": 1.8, "圍台": 2.2, "台海危機": 2.2, "台海緊張": 1.8, "封鎖": 2.0,
+    "開火": 2.0, "交火": 2.0, "衝突": 1.5, "報復": 1.6, "升級": 1.2,
+    "貿易戰": 1.8, "晶片禁令": 2.0, "出口管制": 1.8, "紅海危機": 1.6, "荷姆茲": 1.8,
+    "油價暴漲": 1.8, "油價飆": 1.6, "地緣政治": 1.0,
 }
 
 EN_BULL_KEYWORDS = {
@@ -114,6 +142,10 @@ EN_BULL_KEYWORDS = {
     "outperform": 1.4, "upgrade": 1.4, "upgrades": 1.4, "strong": 1.1, "growth": 1.0,
     "advance": 1.2, "advances": 1.2, "rise": 1.2, "rises": 1.2, "rising": 1.2,
     "upbeat": 1.3, "leads": 1.0, "easing": 1.2, "relief": 1.2, "boom": 1.4,
+    # 地緣政治緩和利多詞
+    "ceasefire": 2.0, "truce": 2.0, "peace talks": 1.8, "de-escalation": 1.8,
+    "de-escalate": 1.8, "tariff relief": 1.8, "exemption": 1.5, "exempt": 1.4,
+    "deal reached": 1.8, "agreement": 1.2,
 }
 
 EN_BEAR_KEYWORDS = {
@@ -128,7 +160,18 @@ EN_BEAR_KEYWORDS = {
     "pressure": 1.2, "retreat": 1.2, "retreats": 1.2, "volatility": 1.0,
     "concern": 1.1, "concerns": 1.1, "ban": 1.4, "crackdown": 1.5, "sluggish": 1.3,
     "shadow": 0.9, "risk": 0.9, "risks": 0.9,
+    # 地緣政治衝突與黑天鵝利空詞
+    "war": 2.0, "airstrike": 2.0, "airstrikes": 2.0, "missile": 2.0, "missiles": 2.0,
+    "invasion": 2.2, "escalation": 1.8, "escalates": 1.8, "sanction": 1.6, "sanctions": 1.6,
+    "blockade": 2.0, "retaliation": 1.8, "retaliate": 1.8, "military drill": 1.8,
+    "military drills": 1.8, "export control": 1.8, "export controls": 1.8,
+    "trade war": 1.8, "conflict": 1.5, "tensions": 1.4, "tension": 1.4,
+    "attack": 1.6, "attacks": 1.6, "crisis": 1.6, "oil surge": 1.8, "oil spikes": 1.8,
 }
+
+# 高強度地緣衝突警戒詞（用於觸發黑天鵝風險警示）
+HIGH_RISK_GEO_ZH = ("開戰", "空襲", "飛彈", "導彈", "軍演", "圍台", "台海危機", "封鎖", "開火", "交火", "荷姆茲", "晶片禁令")
+HIGH_RISK_GEO_EN = ("airstrike", "airstrikes", "missile", "missiles", "invasion", "blockade", "military drill", "military drills", "export controls", "retaliation")
 
 
 def clamp(val: float, low: float, high: float) -> float:
@@ -144,7 +187,6 @@ def compute_rsi_14(close_series: pd.Series) -> pd.Series:
     avg_loss = loss.ewm(alpha=1.0 / 14.0, min_periods=14, adjust=False).mean()
     rs = avg_gain / avg_loss.replace(0, float("nan"))
     rsi = 100.0 - (100.0 / (1.0 + rs))
-    # 若 avg_loss 為 0 且 avg_gain > 0 則 RSI 為 100
     rsi = rsi.where(~((avg_loss == 0) & (avg_gain > 0)), 100.0)
     return rsi
 
@@ -161,11 +203,9 @@ def fetch_symbol_history(symbol: str, calc_indicators: bool = False) -> dict:
         raise RuntimeError(f"無法從 yfinance 取得 {symbol} 的日線歷史資料")
 
     df = df[["Close"]].dropna(subset=["Close"]).copy()
-    # 標準化日期索引為 YYYY-MM-DD（保留該交易所當地日期）
     df["DateStr"] = [str(idx)[:10] for idx in df.index]
     df = df.groupby("DateStr", as_index=True)["Close"].last().sort_index()
 
-    # 嘗試使用 5m（或 1h）盤中資料與 metadata 補齊最新交易日（解決 Yahoo 日線延遲或 NaN）
     try:
         intraday = tk.history(period="5d", interval="5m", auto_adjust=False)
         if intraday is None or intraday.empty:
@@ -176,11 +216,9 @@ def fetch_symbol_history(symbol: str, calc_indicators: bool = False) -> dict:
                 latest_intra_date = str(intraday.index[-1])[:10]
                 latest_intra_close = float(intraday["Close"].iloc[-1])
 
-                # 檢查 metadata 是否有更精準的官方收盤價 (regularMarketPrice)
                 md = getattr(tk, "history_metadata", None) or {}
                 rmp = md.get("regularMarketPrice")
                 if rmp is not None and not math.isnan(float(rmp)):
-                    # 若與盤中最後一筆差距在合理範圍內 (3%)，採用官方收盤價
                     if abs(float(rmp) - latest_intra_close) / max(latest_intra_close, 1e-6) < 0.03:
                         latest_intra_close = float(rmp)
 
@@ -189,7 +227,6 @@ def fetch_symbol_history(symbol: str, calc_indicators: bool = False) -> dict:
                     df.loc[latest_intra_date] = latest_intra_close
                     df = df.sort_index()
     except Exception:
-        # 補齊失敗時仍以有效日線資料為主
         pass
 
     if len(df) < 2:
@@ -217,7 +254,6 @@ def fetch_symbol_history(symbol: str, calc_indicators: bool = False) -> dict:
         ind_df["MA60"] = ind_df["Close"].rolling(window=60).mean()
         ind_df["RSI14"] = compute_rsi_14(ind_df["Close"])
 
-        # 截取近 3 個月（約 92 個日曆日 / 最近約 65 個交易日）
         cutoff_dt = (datetime.strptime(latest_date, "%Y-%m-%d") - timedelta(days=92)).strftime("%Y-%m-%d")
         recent_df = ind_df[ind_df.index >= cutoff_dt].copy()
         if len(recent_df) < 20:
@@ -247,9 +283,10 @@ def fetch_symbol_history(symbol: str, calc_indicators: bool = False) -> dict:
 
 
 def score_news_title(title: str, lang: str) -> dict:
-    """根據中英文多空關鍵字字典判讀新聞標題情緒。"""
+    """根據中英文財經與地緣政治多空關鍵字字典判讀新聞標題情緒。"""
     bull_hits = []
     bear_hits = []
+    high_geo_hits = []
     bull_score = 0.0
     bear_score = 0.0
 
@@ -262,6 +299,9 @@ def score_news_title(title: str, lang: str) -> dict:
             if kw in title:
                 bear_hits.append(kw)
                 bear_score += weight
+        for kw in HIGH_RISK_GEO_ZH:
+            if kw in title:
+                high_geo_hits.append(kw)
     else:
         lower_title = title.lower()
         for kw, weight in EN_BULL_KEYWORDS.items():
@@ -274,6 +314,10 @@ def score_news_title(title: str, lang: str) -> dict:
             if re.search(pattern, lower_title):
                 bear_hits.append(kw)
                 bear_score += weight
+        for kw in HIGH_RISK_GEO_EN:
+            pattern = r"\b" + re.escape(kw) + r"\b"
+            if re.search(pattern, lower_title):
+                high_geo_hits.append(kw)
 
     net = round(bull_score - bear_score, 2)
     if net > 0.2:
@@ -288,6 +332,7 @@ def score_news_title(title: str, lang: str) -> dict:
         "net_score": net,
         "bull_hits": bull_hits,
         "bear_hits": bear_hits,
+        "high_geo_hits": high_geo_hits,
     }
 
 
@@ -326,7 +371,6 @@ def fetch_google_news_rss(url: str, lang: str, limit: int = 10) -> list:
         if not raw_title or not link:
             continue
 
-        # 分離末尾的 " - 媒體名稱" 以便版面更整潔（若 source 存在）
         clean_title = raw_title
         if source and clean_title.endswith(f" - {source}"):
             clean_title = clean_title[: -(len(source) + 3)].strip()
@@ -362,19 +406,21 @@ def fetch_google_news_rss(url: str, lang: str, limit: int = 10) -> list:
                 "net_score": sentiment["net_score"],
                 "bull_hits": sentiment["bull_hits"],
                 "bear_hits": sentiment["bear_hits"],
+                "high_geo_hits": sentiment["high_geo_hits"],
             }
         )
 
-    # 依發布時間由新到舊排序，取最新 limit 則
     items.sort(key=lambda x: x["pub_ts"], reverse=True)
     return items[:limit]
 
 
-def compute_premarket_model(us_data: dict, zh_news: list, en_news: list) -> dict:
+def compute_premarket_model(
+    us_data: dict, zh_news: list, en_news: list, geo_zh_news: list, geo_en_news: list
+) -> dict:
     """
-    計算台股盤前多空指數 (0-100)：
-    - 美股先行指標漲跌幅佔 60%（TSM 35%、^SOX 30%、^IXIC 20%、^GSPC 15%，VIX 單日大漲扣分、匯率微調）
-    - 國際與台股新聞情緒佔 40%
+    計算台股盤前多空指數 (0-100) 與地緣政治風險等級：
+    - 美股與宏觀先行指標佔 60%（TSM 35%、^SOX 30%、^IXIC 20%、^GSPC 15%，VIX / 匯率 / 原油急漲調整）
+    - 國際財經 (75%) ＋ 地緣政治 (25%) 新聞情緒佔 40%
     """
     # 1. 美股先行指標分數 (0-100)
     weights = {
@@ -386,11 +432,10 @@ def compute_premarket_model(us_data: dict, zh_news: list, en_news: list) -> dict
     weighted_sub_score = 0.0
     for sym, w in weights.items():
         pct = us_data[sym]["pct_change"]
-        # 以 ±3.5% 為滿分線性區間，中性為 50 分
         sub = 50.0 + clamp(pct / 3.5, -1.0, 1.0) * 50.0
         weighted_sub_score += sub * w
 
-    # VIX 恐慌指數調整：單日大漲 (>= 5%) 顯著扣分，大跌 (<= -5%) 溫和加分
+    # VIX 恐慌指數調整
     vix_pct = us_data["^VIX"]["pct_change"]
     vix_close = us_data["^VIX"]["close"]
     vix_adj = 0.0
@@ -401,7 +446,7 @@ def compute_premarket_model(us_data: dict, zh_news: list, en_news: list) -> dict
     if vix_close >= 25.0:
         vix_adj -= 3.0
 
-    # 美元兌台幣匯率微調（升值加分、急貶扣分）
+    # 美元兌台幣匯率微調
     twd_pct = us_data["TWD=X"]["pct_change"]
     fx_adj = 0.0
     if twd_pct >= 0.4:
@@ -409,26 +454,55 @@ def compute_premarket_model(us_data: dict, zh_news: list, en_news: list) -> dict
     elif twd_pct <= -0.4:
         fx_adj += 2.0
 
-    us_score = round(clamp(weighted_sub_score + vix_adj + fx_adj, 0.0, 100.0), 1)
+    # 原油／黃金地緣避險急漲微調
+    oil_pct = us_data["CL=F"]["pct_change"]
+    gold_pct = us_data["GC=F"]["pct_change"]
+    commodity_adj = 0.0
+    if oil_pct >= 4.0:
+        commodity_adj -= min(5.0, (oil_pct - 3.0) * 0.8)
+    if gold_pct >= 2.0:
+        commodity_adj -= min(3.0, (gold_pct - 1.5) * 0.8)
 
-    # 2. 新聞情緒分數 (0-100)
-    all_news = zh_news + en_news
-    bull_count = sum(1 for n in all_news if n["label"] == "利多")
-    bear_count = sum(1 for n in all_news if n["label"] == "利空")
-    neutral_count = sum(1 for n in all_news if n["label"] == "中性")
+    us_score = round(clamp(weighted_sub_score + vix_adj + fx_adj + commodity_adj, 0.0, 100.0), 1)
 
-    if all_news:
-        capped_sum = sum(clamp(n["net_score"], -3.0, 3.0) for n in all_news)
-        norm_sentiment = clamp(capped_sum / (len(all_news) * 1.4), -1.0, 1.0)
-        news_score = round(50.0 + norm_sentiment * 50.0, 1)
+    # 2. 新聞情緒分數 (財經 75% + 地緣政治 25%)
+    def calc_sentiment_score(news_list: list) -> float:
+        if not news_list:
+            return 50.0
+        capped_sum = sum(clamp(n["net_score"], -3.0, 3.0) for n in news_list)
+        norm_val = clamp(capped_sum / (len(news_list) * 1.4), -1.0, 1.0)
+        return round(50.0 + norm_val * 50.0, 1)
+
+    fin_news = zh_news + en_news
+    geo_news = geo_zh_news + geo_en_news
+    all_news = fin_news + geo_news
+
+    fin_news_score = calc_sentiment_score(fin_news)
+    geo_news_score = calc_sentiment_score(geo_news)
+    news_score = round(fin_news_score * 0.75 + geo_news_score * 0.25, 1)
+
+    # 3. 地緣政治風險等級判定
+    geo_bear_count = sum(1 for n in geo_news if n["label"] == "利空")
+    geo_high_alerts = [n for n in geo_news if n["high_geo_hits"]]
+    geo_penalty = 0.0
+
+    if len(geo_high_alerts) >= 3 or (len(geo_high_alerts) >= 2 and (oil_pct >= 3.0 or gold_pct >= 1.5)):
+        geo_level_key = "high"
+        geo_level_label = "高度警戒（黑天鵝預警）"
+        geo_penalty = -6.0
+    elif len(geo_high_alerts) >= 1 or geo_bear_count >= 6 or oil_pct >= 4.0 or gold_pct >= 2.0:
+        geo_level_key = "medium"
+        geo_level_label = "中度警戒（留意地緣波動）"
+        geo_penalty = -2.5
     else:
-        news_score = 50.0
+        geo_level_key = "low"
+        geo_level_label = "低風險（相對平穩）"
+        geo_penalty = 0.0
 
-    # 3. 綜合多空分數 (60% 美股 + 40% 新聞)
-    composite_exact = us_score * 0.60 + news_score * 0.40
+    # 4. 綜合多空分數 (60% 美股 + 40% 新聞 + 地緣突發警戒調整)
+    composite_exact = us_score * 0.60 + news_score * 0.40 + geo_penalty
     composite_score = int(round(clamp(composite_exact, 0.0, 100.0)))
 
-    # 燈號判定（依規格：60 以上綠燈偏多、40-59 黃燈中性震盪、39 以下紅燈偏空警戒）
     if composite_score >= 60:
         signal_key = "bull"
         signal_label = "【偏多看待】"
@@ -442,21 +516,34 @@ def compute_premarket_model(us_data: dict, zh_news: list, en_news: list) -> dict
         signal_label = "【偏空警戒】"
         signal_color_name = "紅色燈號"
 
+    def stats_of(lst: list) -> dict:
+        return {
+            "total": len(lst),
+            "bull": sum(1 for n in lst if n["label"] == "利多"),
+            "bear": sum(1 for n in lst if n["label"] == "利空"),
+            "neutral": sum(1 for n in lst if n["label"] == "中性"),
+        }
+
     return {
         "composite_score": composite_score,
         "us_score": us_score,
         "news_score": news_score,
+        "fin_news_score": fin_news_score,
+        "geo_news_score": geo_news_score,
         "vix_adj": round(vix_adj, 1),
         "fx_adj": round(fx_adj, 1),
+        "commodity_adj": round(commodity_adj, 1),
+        "geo_penalty": geo_penalty,
+        "geo_level_key": geo_level_key,
+        "geo_level_label": geo_level_label,
+        "geo_high_alert_count": len(geo_high_alerts),
+        "geo_top_alert": geo_high_alerts[0]["title"] if geo_high_alerts else "",
         "signal_key": signal_key,
         "signal_label": signal_label,
         "signal_color_name": signal_color_name,
-        "news_stats": {
-            "total": len(all_news),
-            "bull": bull_count,
-            "bear": bear_count,
-            "neutral": neutral_count,
-        },
+        "fin_stats": stats_of(fin_news),
+        "geo_stats": stats_of(geo_news),
+        "all_stats": stats_of(all_news),
     }
 
 
@@ -466,7 +553,13 @@ def format_pct(val: float) -> str:
 
 
 def generate_summary_bullets(
-    us_data: dict, tw_data: dict, zh_news: list, en_news: list, model: dict
+    us_data: dict,
+    tw_data: dict,
+    zh_news: list,
+    en_news: list,
+    geo_zh_news: list,
+    geo_en_news: list,
+    model: dict,
 ) -> list:
     """自動生成白話「今日盤前推演摘要」條列重點。"""
     bullets = []
@@ -483,16 +576,14 @@ def generate_summary_bullets(
         us_tone = "科技與半導體族群全面走強，對今日台股電子權值股開盤形成顯著正向拉抬"
     elif tsm["pct_change"] <= -1.5 and sox["pct_change"] <= -1.5:
         us_tone = "半導體與科技股承壓走弱，須留意今日台股早盤電子權值股面臨補跌或賣壓測試"
-    elif (tsm["pct_change"] > 0 and sox["pct_change"] > 0):
+    elif tsm["pct_change"] > 0 and sox["pct_change"] > 0:
         us_tone = "半導體雙指標溫和收紅，有利今日台股開盤氣氛偏穩"
-    elif (tsm["pct_change"] < 0 and sox["pct_change"] < 0):
+    elif tsm["pct_change"] < 0 and sox["pct_change"] < 0:
         us_tone = "半導體雙指標偏弱整理，預期台股早盤追價意願較為保守"
     else:
         us_tone = "美股主要指數與台積電 ADR 走勢分歧，今日台股早盤易呈現個股輪動整理格局"
 
-    vix_note = (
-        f"恐慌指數 ^VIX 收在 {vix['close']:.2f}（{format_pct(vix['pct_change'])}）"
-    )
+    vix_note = f"恐慌指數 ^VIX 收在 {vix['close']:.2f}（{format_pct(vix['pct_change'])}）"
     if vix["pct_change"] >= 5.0:
         vix_note += "，單日大漲觸發避險扣分機制，盤中須防範波動放大"
     elif vix["close"] >= 25.0:
@@ -515,30 +606,55 @@ def generate_summary_bullets(
         }
     )
 
-    # 2. 國際新聞主要多空因子
-    stats = model["news_stats"]
-    all_news = zh_news + en_news
-    top_bull = sorted([n for n in all_news if n["label"] == "利多"], key=lambda x: x["net_score"], reverse=True)
-    top_bear = sorted([n for n in all_news if n["label"] == "利空"], key=lambda x: x["net_score"])
+    # 2. 國際財經新聞主要多空因子
+    f_stats = model["fin_stats"]
+    fin_news = zh_news + en_news
+    top_bull = sorted([n for n in fin_news if n["label"] == "利多"], key=lambda x: x["net_score"], reverse=True)
+    top_bear = sorted([n for n in fin_news if n["label"] == "利空"], key=lambda x: x["net_score"])
 
     news_parts = [
-        f"近 {stats['total']} 則中英文財經新聞中，系統判讀 [利多] {stats['bull']} 則、[利空] {stats['bear']} 則、[中性] {stats['neutral']} 則，消息面情緒得分 {model['news_score']:.1f} 分。"
+        f"近 {f_stats['total']} 則中英文財經新聞中，系統判讀 [利多] {f_stats['bull']} 則、[利空] {f_stats['bear']} 則、[中性] {f_stats['neutral']} 則（財經情緒 {model['fin_news_score']:.1f} 分）。"
     ]
     if top_bull:
         news_parts.append(f"主要正向催化焦點如：「{top_bull[0]['title']}」。")
     if top_bear:
         news_parts.append(f"主要負面風險因子如：「{top_bear[0]['title']}」。")
     if not top_bull and not top_bear:
-        news_parts.append("目前市場消息面多空訊號均不明顯，觀望氣氛濃厚。")
+        news_parts.append("目前財經消息面多空訊號均不明顯，觀望氣氛濃厚。")
 
     bullets.append(
         {
-            "title": "國際與台股新聞多空因子",
+            "title": "國際與台股財經新聞因子",
             "text": "".join(news_parts),
         }
     )
 
-    # 3. 加權指數 ^TWII 均線支撐與壓力參考
+    # 3. 地緣政治與避險資產雷達
+    oil = us_data["CL=F"]
+    gold = us_data["GC=F"]
+    g_stats = model["geo_stats"]
+    geo_news = geo_zh_news + geo_en_news
+    top_geo_bear = sorted([n for n in geo_news if n["label"] == "利空"], key=lambda x: x["net_score"])
+
+    geo_text = (
+        f"地緣政治風險評級為【{model['geo_level_label']}】（掃描 {g_stats['total']} 則地緣新聞："
+        f"[利空] {g_stats['bear']} 則、[利多] {g_stats['bull']} 則、高強度衝突警示 {model['geo_high_alert_count']} 則）。"
+        f"避險商品方面，WTI 原油（CL=F）報 {oil['close']:.2f} 美元（{format_pct(oil['pct_change'])}）、"
+        f"黃金期貨（GC=F）報 {gold['close']:,.2f} 美元（{format_pct(gold['pct_change'])}）。"
+    )
+    if model["geo_top_alert"]:
+        geo_text += f"須特別留意突發警戒焦點：「{model['geo_top_alert']}」。"
+    elif top_geo_bear:
+        geo_text += f"主要地緣觀察事件：「{top_geo_bear[0]['title']}」。"
+
+    bullets.append(
+        {
+            "title": "地緣政治與避險資產雷達",
+            "text": geo_text,
+        }
+    )
+
+    # 4. 加權指數 ^TWII 均線支撐與壓力參考
     twii = tw_data["^TWII"]
     c = twii["close"]
     ma_pairs = [
@@ -578,13 +694,14 @@ def generate_summary_bullets(
         }
     )
 
-    # 4. 免責聲明
+    # 5. 免責聲明
+    geo_adj_note = f"、地緣風險警戒調整 {model['geo_penalty']:+.1f} 分" if model["geo_penalty"] != 0 else ""
     bullets.append(
         {
             "title": "風險提示與免責聲明",
             "text": (
                 f"今日綜合盤前多空指數為 {model['composite_score']} 分，對應 {model['signal_color_name']} {model['signal_label']}"
-                f"（美股先行指標 {model['us_score']:.1f} 分 × 60% ＋ 新聞情緒 {model['news_score']:.1f} 分 × 40%）。"
+                f"（美股先行指標 {model['us_score']:.1f} 分 × 60% ＋ 綜合新聞情緒 {model['news_score']:.1f} 分 × 40%{geo_adj_note}）。"
                 "以上內容僅供量化指標與市場情緒參考，非投資建議或獲利保證，盤中仍須留意現貨量能與期指變化。"
             ),
         }
@@ -598,12 +715,10 @@ def build_chart_payload(twii_data: dict, tsm_data: dict) -> dict:
     twii_hist = twii_data["history"]
     tsm_hist = tsm_data["history"]
 
-    # 建立聯合日期軸，讓 ^TWII 與 TSM 在同一時間軸上精準對照（跨市休市日以 null 搭配 spanGaps 處理）
     twii_map = {row["date"]: row for row in twii_hist}
     tsm_map = {row["date"]: row for row in tsm_hist}
     all_dates = sorted(set(twii_map.keys()) | set(tsm_map.keys()))
 
-    # 以聯集起始日各自第一個有效收盤價作為 0% 基準，計算累積漲跌幅 (%)
     first_twii = next((twii_map[d]["close"] for d in all_dates if d in twii_map), None)
     first_tsm = next((tsm_map[d]["close"] for d in all_dates if d in tsm_map), None)
 
@@ -649,6 +764,8 @@ def render_html(
     tw_data: dict,
     zh_news: list,
     en_news: list,
+    geo_zh_news: list,
+    geo_en_news: list,
     model: dict,
     bullets: list,
     chart_payload: dict,
@@ -656,7 +773,6 @@ def render_html(
     """生成深色專業金融風格互動式 HTML 儀表板。"""
 
     def change_class(val: float) -> str:
-        # 台股習慣：紅漲綠跌
         if val > 0:
             return "tw-up"
         if val < 0:
@@ -667,7 +783,7 @@ def render_html(
         sign = "+" if val > 0 else ""
         return f"{sign}{val:,.{decimals}f}"
 
-    # 1. 美股與宏觀數據卡片 HTML
+    # 1. 美股、宏觀與避險商品卡片 HTML（8 張）
     us_cards_html = []
     for spec in US_MACRO_SPECS:
         sym = spec["symbol"]
@@ -716,7 +832,6 @@ def render_html(
         else:
             rsi_badge = f'<span class="rsi-tag rsi-mid">{rsi_v:.1f} 中性</span>'
 
-        # 均線排列狀態
         c = d["close"]
         if d["ma5"] and d["ma20"] and d["ma60"]:
             if c > d["ma5"] and c > d["ma20"] and c > d["ma60"]:
@@ -776,7 +891,7 @@ def render_html(
     )
 
     # 4. 新聞列表 HTML
-    def render_news_items(news_list: list) -> str:
+    def render_news_items(news_list: list, group_name: str) -> str:
         if not news_list:
             return '<div class="news-empty">目前無法取得新聞資料，請稍後重試。</div>'
         rows = []
@@ -792,11 +907,18 @@ def render_html(
                 badge_cls = "tag-neutral"
                 sent_attr = "neutral"
 
+            alert_pill = ""
+            if item.get("high_geo_hits"):
+                alert_pill = '<span class="geo-alert-pill">⚡ 突發警戒</span>'
+
             rows.append(
                 f"""
-                <article class="news-item" data-sentiment="{sent_attr}">
+                <article class="news-item" data-group="{group_name}" data-sentiment="{sent_attr}">
                     <div class="news-top">
-                        <span class="news-badge {badge_cls}">[{html.escape(lbl)}]</span>
+                        <div class="news-badges">
+                            <span class="news-badge {badge_cls}">[{html.escape(lbl)}]</span>
+                            {alert_pill}
+                        </div>
                         <span class="news-meta">{html.escape(item['source'])} · <span class="mono">{html.escape(item['pub_time'])}</span></span>
                     </div>
                     <a class="news-link" href="{html.escape(item['link'])}" target="_blank" rel="noopener noreferrer">
@@ -807,15 +929,18 @@ def render_html(
             )
         return "\n".join(rows)
 
-    zh_news_html = render_news_items(zh_news)
-    en_news_html = render_news_items(en_news)
+    zh_news_html = render_news_items(zh_news, "fin")
+    en_news_html = render_news_items(en_news, "fin")
+    geo_zh_html = render_news_items(geo_zh_news, "geo")
+    geo_en_html = render_news_items(geo_en_news, "geo")
 
-    # 確保 JSON 內嵌至 <script> 安全
     chart_json = json.dumps(chart_payload, ensure_ascii=False).replace("</", "<\\/")
 
     signal_key = model["signal_key"]
     score = model["composite_score"]
-    stats = model["news_stats"]
+    f_stats = model["fin_stats"]
+    g_stats = model["geo_stats"]
+    geo_key = model["geo_level_key"]
 
     return f"""<!DOCTYPE html>
 <html lang="zh-Hant">
@@ -838,13 +963,11 @@ def render_html(
       --text-secondary: #94a3b8;
       --text-muted: #64748b;
 
-      /* 台股漲跌習慣：紅漲綠跌 */
       --tw-up: #ff4d5a;
       --tw-up-bg: rgba(255, 77, 90, 0.14);
       --tw-down: #00d084;
       --tw-down-bg: rgba(0, 208, 132, 0.14);
 
-      /* 決策燈號語意：綠燈偏多 / 黃燈震盪 / 紅燈警戒 */
       --sig-bull: #22c55e;
       --sig-bull-glow: rgba(34, 197, 94, 0.35);
       --sig-neutral: #facc15;
@@ -857,11 +980,7 @@ def render_html(
       --accent-purple: #a78bfa;
     }}
 
-    * {{
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }}
+    * {{ box-sizing: border-box; margin: 0; padding: 0; }}
 
     body {{
       font-family: "Noto Sans TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
@@ -872,9 +991,7 @@ def render_html(
       padding: 24px 20px 48px;
     }}
 
-    .mono {{
-      font-family: "JetBrains Mono", "Consolas", monospace;
-    }}
+    .mono {{ font-family: "JetBrains Mono", "Consolas", monospace; }}
 
     .container {{
       max-width: 1400px;
@@ -884,7 +1001,6 @@ def render_html(
       gap: 24px;
     }}
 
-    /* 頁首標題 */
     .top-bar {{
       display: flex;
       flex-wrap: wrap;
@@ -895,53 +1011,27 @@ def render_html(
       padding-bottom: 16px;
     }}
 
-    .brand-title {{
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }}
-
+    .brand-title {{ display: flex; align-items: center; gap: 12px; }}
     .brand-dot {{
-      width: 12px;
-      height: 12px;
-      border-radius: 50%;
-      background: var(--accent-blue);
-      box-shadow: 0 0 12px var(--accent-blue);
+      width: 12px; height: 12px; border-radius: 50%;
+      background: var(--accent-blue); box-shadow: 0 0 12px var(--accent-blue);
     }}
-
-    .brand-title h1 {{
-      font-size: 1.55rem;
-      font-weight: 900;
-      letter-spacing: 0.03em;
-    }}
-
-    .brand-sub {{
-      font-size: 0.85rem;
-      color: var(--text-secondary);
-      margin-top: 2px;
-    }}
+    .brand-title h1 {{ font-size: 1.55rem; font-weight: 900; letter-spacing: 0.03em; }}
+    .brand-sub {{ font-size: 0.85rem; color: var(--text-secondary); margin-top: 2px; }}
 
     .update-badge {{
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      padding: 8px 14px;
-      border-radius: 10px;
-      font-size: 0.85rem;
-      color: var(--text-secondary);
+      background: var(--bg-card); border: 1px solid var(--border);
+      padding: 8px 14px; border-radius: 10px; font-size: 0.85rem; color: var(--text-secondary);
     }}
+    .update-badge strong {{ color: var(--text-primary); }}
 
-    .update-badge strong {{
-      color: var(--text-primary);
-    }}
-
-    /* 頂部決策看板 */
     .hero-panel {{
       background: linear-gradient(145deg, #132038 0%, #0d1628 100%);
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 24px;
       display: grid;
-      grid-template-columns: 340px 1fr;
+      grid-template-columns: 350px 1fr;
       gap: 28px;
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
     }}
@@ -957,19 +1047,8 @@ def render_html(
       gap: 16px;
     }}
 
-    .signal-header {{
-      display: flex;
-      align-items: center;
-      gap: 14px;
-    }}
-
-    .traffic-light {{
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      flex-shrink: 0;
-      position: relative;
-    }}
+    .signal-header {{ display: flex; align-items: center; gap: 14px; }}
+    .traffic-light {{ width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0; }}
 
     .signal-bull .traffic-light {{
       background: radial-gradient(circle at 35% 35%, #86efac, var(--sig-bull));
@@ -984,611 +1063,237 @@ def render_html(
       box-shadow: 0 0 24px var(--sig-bear-glow), 0 0 8px var(--sig-bear);
     }}
 
-    .signal-caption {{
-      font-size: 0.8rem;
-      color: var(--text-secondary);
-      letter-spacing: 0.05em;
-    }}
-
-    .signal-title {{
-      font-size: 1.5rem;
-      font-weight: 900;
-      letter-spacing: 0.04em;
-    }}
-
+    .signal-caption {{ font-size: 0.8rem; color: var(--text-secondary); letter-spacing: 0.05em; }}
+    .signal-title {{ font-size: 1.5rem; font-weight: 900; letter-spacing: 0.04em; }}
     .signal-bull .signal-title {{ color: var(--sig-bull); }}
     .signal-neutral .signal-title {{ color: var(--sig-neutral); }}
     .signal-bear .signal-title {{ color: var(--sig-bear); }}
 
-    .score-display {{
-      display: flex;
-      align-items: baseline;
-      gap: 8px;
-    }}
-
-    .score-num {{
-      font-size: 3.1rem;
-      font-weight: 700;
-      line-height: 1;
-    }}
-
+    .score-display {{ display: flex; align-items: baseline; gap: 8px; }}
+    .score-num {{ font-size: 3.1rem; font-weight: 700; line-height: 1; }}
     .signal-bull .score-num {{ color: var(--sig-bull); }}
     .signal-neutral .score-num {{ color: var(--sig-neutral); }}
     .signal-bear .score-num {{ color: var(--sig-bear); }}
+    .score-max {{ font-size: 1rem; color: var(--text-muted); }}
 
-    .score-max {{
-      font-size: 1rem;
-      color: var(--text-muted);
-    }}
-
-    .gauge-wrap {{
-      position: relative;
-      padding-top: 6px;
-    }}
-
+    .gauge-wrap {{ position: relative; padding-top: 6px; }}
     .gauge-bar {{
-      height: 10px;
-      border-radius: 999px;
+      height: 10px; border-radius: 999px;
       background: linear-gradient(90deg, #ef4444 0%, #ef4444 39%, #facc15 40%, #facc15 59%, #22c55e 60%, #22c55e 100%);
-      position: relative;
     }}
-
     .gauge-marker {{
-      position: absolute;
-      top: 2px;
-      width: 4px;
-      height: 18px;
-      background: #ffffff;
-      border-radius: 2px;
+      position: absolute; top: 2px; width: 4px; height: 18px;
+      background: #ffffff; border-radius: 2px;
       box-shadow: 0 0 8px rgba(255, 255, 255, 0.9);
       transform: translateX(-50%);
     }}
-
     .gauge-labels {{
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.72rem;
-      color: var(--text-muted);
-      margin-top: 6px;
+      display: flex; justify-content: space-between;
+      font-size: 0.72rem; color: var(--text-muted); margin-top: 6px;
     }}
 
     .factor-breakdown {{
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      border-top: 1px solid var(--border);
-      padding-top: 14px;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+      border-top: 1px solid var(--border); padding-top: 14px;
     }}
-
     .factor-item {{
-      background: rgba(19, 30, 51, 0.8);
-      border-radius: 10px;
-      padding: 10px 12px;
+      background: rgba(19, 30, 51, 0.8); border-radius: 10px; padding: 10px 12px;
     }}
+    .factor-name {{ font-size: 0.75rem; color: var(--text-secondary); }}
+    .factor-val {{ font-size: 1.15rem; font-weight: 700; color: var(--text-primary); margin-top: 2px; }}
 
-    .factor-name {{
-      font-size: 0.75rem;
-      color: var(--text-secondary);
+    .geo-status-bar {{
+      border-radius: 10px; padding: 10px 12px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-size: 0.8rem; border: 1px solid var(--border);
     }}
+    .geo-low {{ background: rgba(34, 197, 94, 0.12); border-color: rgba(34, 197, 94, 0.35); color: #86efac; }}
+    .geo-medium {{ background: rgba(250, 204, 21, 0.14); border-color: rgba(250, 204, 21, 0.4); color: #fde047; }}
+    .geo-high {{ background: rgba(239, 68, 68, 0.18); border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; }}
 
-    .factor-val {{
-      font-size: 1.15rem;
-      font-weight: 700;
-      color: var(--text-primary);
-      margin-top: 2px;
-    }}
-
-    /* 盤前推演摘要 */
-    .summary-box {{
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }}
-
+    .summary-box {{ display: flex; flex-direction: column; gap: 12px; }}
     .section-heading {{
-      font-size: 1.08rem;
-      font-weight: 700;
-      color: var(--text-primary);
-      display: flex;
-      align-items: center;
-      gap: 8px;
+      font-size: 1.08rem; font-weight: 700; color: var(--text-primary);
+      display: flex; align-items: center; gap: 8px;
     }}
-
     .section-heading::before {{
-      content: "";
-      width: 4px;
-      height: 18px;
-      border-radius: 2px;
-      background: var(--accent-blue);
-      display: inline-block;
+      content: ""; width: 4px; height: 18px; border-radius: 2px;
+      background: var(--accent-blue); display: inline-block;
     }}
 
-    .summary-list {{
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }}
-
+    .summary-list {{ list-style: none; display: flex; flex-direction: column; gap: 10px; }}
     .summary-list li {{
       background: rgba(15, 23, 42, 0.65);
       border: 1px solid rgba(34, 50, 79, 0.85);
       border-left: 3px solid var(--accent-blue);
-      border-radius: 10px;
-      padding: 11px 14px;
-      font-size: 0.92rem;
+      border-radius: 10px; padding: 10px 14px; font-size: 0.9rem;
     }}
-
+    .summary-list li:nth-child(3) {{ border-left-color: var(--accent-amber); }}
     .summary-list li:last-child {{
-      border-left-color: var(--text-muted);
-      color: var(--text-secondary);
-      font-size: 0.85rem;
+      border-left-color: var(--text-muted); color: var(--text-secondary); font-size: 0.84rem;
     }}
+    .bullet-title {{ font-weight: 700; color: #e2e8f0; }}
+    .bullet-text {{ color: #cbd5e1; }}
 
-    .bullet-title {{
-      font-weight: 700;
-      color: #e2e8f0;
-    }}
-
-    .bullet-text {{
-      color: #cbd5e1;
-    }}
-
-    /* 通用區塊標題列 */
-    .section-block {{
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }}
-
+    .section-block {{ display: flex; flex-direction: column; gap: 14px; }}
     .section-top {{
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
+      display: flex; flex-wrap: wrap; justify-content: space-between;
+      align-items: center; gap: 10px;
     }}
+    .legend-hint {{ font-size: 0.8rem; color: var(--text-muted); }}
 
-    .legend-hint {{
-      font-size: 0.8rem;
-      color: var(--text-muted);
-    }}
-
-    /* 美股與宏觀卡片網格 */
+    /* 8 張卡片採 4x2 專業網格 */
     .metrics-grid {{
-      display: grid;
-      grid-template-columns: repeat(6, 1fr);
-      gap: 14px;
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
     }}
-
     .metric-card {{
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px;
+      display: flex; flex-direction: column; gap: 8px;
       transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
     }}
-
     .metric-card:hover {{
-      transform: translateY(-2px);
-      background: var(--bg-card-hover);
-      border-color: #334e7c;
+      transform: translateY(-2px); background: var(--bg-card-hover); border-color: #334e7c;
     }}
-
-    .metric-header {{
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 6px;
-    }}
-
-    .metric-name {{
-      font-size: 0.95rem;
-      font-weight: 700;
-      color: var(--text-primary);
-    }}
-
-    .metric-symbol {{
-      font-size: 0.74rem;
-      color: var(--text-muted);
-      margin-top: 2px;
-    }}
-
+    .metric-header {{ display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }}
+    .metric-name {{ font-size: 0.95rem; font-weight: 700; color: var(--text-primary); }}
+    .metric-symbol {{ font-size: 0.74rem; color: var(--text-muted); margin-top: 2px; }}
     .date-chip {{
-      font-size: 0.68rem;
-      color: var(--text-secondary);
-      background: rgba(15, 23, 42, 0.8);
-      border: 1px solid var(--border);
-      padding: 2px 6px;
-      border-radius: 6px;
-      white-space: nowrap;
+      font-size: 0.68rem; color: var(--text-secondary);
+      background: rgba(15, 23, 42, 0.8); border: 1px solid var(--border);
+      padding: 2px 6px; border-radius: 6px; white-space: nowrap;
     }}
-
-    .metric-price {{
-      font-size: 1.4rem;
-      font-weight: 700;
-      color: var(--text-primary);
-      margin-top: 2px;
-    }}
-
-    .unit {{
-      font-size: 0.75rem;
-      font-weight: 400;
-      color: var(--text-muted);
-    }}
-
+    .metric-price {{ font-size: 1.42rem; font-weight: 700; color: var(--text-primary); margin-top: 2px; }}
+    .unit {{ font-size: 0.75rem; font-weight: 400; color: var(--text-muted); }}
     .metric-change {{
-      font-size: 0.9rem;
-      font-weight: 700;
-      display: inline-flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 6px;
-      padding: 4px 8px;
-      border-radius: 8px;
-      width: fit-content;
+      font-size: 0.9rem; font-weight: 700;
+      display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px;
+      padding: 4px 8px; border-radius: 8px; width: fit-content;
     }}
+    .diff-pts {{ font-size: 0.78rem; font-weight: 500; opacity: 0.9; }}
+    .tw-up {{ color: var(--tw-up); background: var(--tw-up-bg); }}
+    .tw-down {{ color: var(--tw-down); background: var(--tw-down-bg); }}
+    .tw-flat {{ color: var(--text-secondary); background: rgba(148, 163, 184, 0.14); }}
 
-    .diff-pts {{
-      font-size: 0.78rem;
-      font-weight: 500;
-      opacity: 0.9;
-    }}
-
-    .tw-up {{
-      color: var(--tw-up);
-      background: var(--tw-up-bg);
-    }}
-
-    .tw-down {{
-      color: var(--tw-down);
-      background: var(--tw-down-bg);
-    }}
-
-    .tw-flat {{
-      color: var(--text-secondary);
-      background: rgba(148, 163, 184, 0.14);
-    }}
-
-    /* 台股基準技術面卡片 */
-    .tw-grid {{
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 16px;
-    }}
-
+    .tw-grid {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }}
     .tw-card {{
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 14px;
     }}
-
-    .tw-card-top {{
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 8px;
-    }}
-
-    .sym-inline {{
-      font-size: 0.8rem;
-      font-weight: 500;
-      color: var(--accent-blue);
-      margin-left: 4px;
-    }}
-
+    .tw-card-top {{ display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }}
+    .sym-inline {{ font-size: 0.8rem; font-weight: 500; color: var(--accent-blue); margin-left: 4px; }}
     .trend-tag {{
-      font-size: 0.74rem;
-      font-weight: 700;
-      padding: 3px 9px;
-      border-radius: 999px;
-      white-space: nowrap;
+      font-size: 0.74rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; white-space: nowrap;
     }}
-
     .trend-up {{ background: rgba(255, 77, 90, 0.16); color: #ff7a84; border: 1px solid rgba(255, 77, 90, 0.35); }}
     .trend-down {{ background: rgba(0, 208, 132, 0.16); color: #4ade80; border: 1px solid rgba(0, 208, 132, 0.35); }}
     .trend-mix {{ background: rgba(250, 204, 21, 0.15); color: #fde047; border: 1px solid rgba(250, 204, 21, 0.3); }}
 
-    .tw-price-row {{
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-    }}
-
-    .tw-price {{
-      font-size: 1.55rem;
-      font-weight: 700;
-    }}
-
+    .tw-price-row {{ display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }}
+    .tw-price {{ font-size: 1.55rem; font-weight: 700; }}
     .ma-grid {{
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-      border-top: 1px solid var(--border);
-      padding-top: 12px;
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;
+      border-top: 1px solid var(--border); padding-top: 12px;
     }}
-
     .ma-item {{
-      background: rgba(7, 13, 25, 0.5);
-      border-radius: 8px;
-      padding: 8px 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.82rem;
+      background: rgba(7, 13, 25, 0.5); border-radius: 8px; padding: 8px 10px;
+      display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem;
     }}
-
-    .ma-label {{
-      color: var(--text-secondary);
-      font-family: "Noto Sans TC", sans-serif;
-    }}
-
-    .ma-val {{
-      font-weight: 700;
-      color: var(--text-primary);
-    }}
-
-    .rsi-tag {{
-      font-size: 0.76rem;
-      padding: 2px 6px;
-      border-radius: 6px;
-    }}
+    .ma-label {{ color: var(--text-secondary); font-family: "Noto Sans TC", sans-serif; }}
+    .ma-val {{ font-weight: 700; color: var(--text-primary); }}
+    .rsi-tag {{ font-size: 0.76rem; padding: 2px 6px; border-radius: 6px; }}
     .rsi-hot {{ background: rgba(255, 77, 90, 0.2); color: #ff7a84; }}
     .rsi-cold {{ background: rgba(0, 208, 132, 0.2); color: #4ade80; }}
     .rsi-mid {{ background: rgba(56, 189, 248, 0.18); color: #7dd3fc; }}
 
-    /* 圖表區 */
-    .charts-grid {{
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 18px;
-    }}
-
+    .charts-grid {{ display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }}
     .chart-card {{
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 14px;
     }}
-
-    .chart-header {{
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-    }}
-
-    .chart-title {{
-      font-size: 1rem;
-      font-weight: 700;
-    }}
-
-    .chart-sub {{
-      font-size: 0.78rem;
-      color: var(--text-muted);
-    }}
-
-    .chart-canvas-wrap {{
-      position: relative;
-      height: 340px;
-      width: 100%;
-    }}
+    .chart-header {{ display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }}
+    .chart-title {{ font-size: 1rem; font-weight: 700; }}
+    .chart-sub {{ font-size: 0.78rem; color: var(--text-muted); }}
+    .chart-canvas-wrap {{ position: relative; height: 340px; width: 100%; }}
 
     .toggle-group {{
-      display: inline-flex;
-      background: rgba(7, 13, 25, 0.75);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 3px;
-      gap: 4px;
+      display: inline-flex; background: rgba(7, 13, 25, 0.75);
+      border: 1px solid var(--border); border-radius: 8px; padding: 3px; gap: 4px;
     }}
-
     .toggle-btn {{
-      border: none;
-      background: transparent;
-      color: var(--text-secondary);
-      font-family: inherit;
-      font-size: 0.78rem;
-      font-weight: 600;
-      padding: 5px 10px;
-      border-radius: 6px;
-      cursor: pointer;
-      transition: all 0.15s ease;
+      border: none; background: transparent; color: var(--text-secondary);
+      font-family: inherit; font-size: 0.78rem; font-weight: 600;
+      padding: 5px 10px; border-radius: 6px; cursor: pointer; transition: all 0.15s ease;
     }}
+    .toggle-btn.active {{ background: var(--accent-blue); color: #071120; }}
 
-    .toggle-btn.active {{
-      background: var(--accent-blue);
-      color: #071120;
-    }}
-
-    /* 新聞專區 */
-    .news-controls {{
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
-    }}
-
+    .news-controls {{ display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }}
     .filter-btn {{
-      border: 1px solid var(--border);
-      background: var(--bg-card);
-      color: var(--text-secondary);
-      font-family: inherit;
-      font-size: 0.8rem;
-      font-weight: 600;
-      padding: 6px 12px;
-      border-radius: 999px;
-      cursor: pointer;
-      transition: all 0.15s ease;
+      border: 1px solid var(--border); background: var(--bg-card); color: var(--text-secondary);
+      font-family: inherit; font-size: 0.8rem; font-weight: 600;
+      padding: 6px 12px; border-radius: 999px; cursor: pointer; transition: all 0.15s ease;
     }}
+    .filter-btn.active {{ background: var(--accent-blue); border-color: var(--accent-blue); color: #071120; }}
 
-    .filter-btn.active {{
-      background: var(--accent-blue);
-      border-color: var(--accent-blue);
-      color: #071120;
-    }}
-
-    .news-grid {{
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 18px;
-    }}
-
+    .news-grid {{ display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }}
     .news-column {{
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 12px;
     }}
-
+    .geo-column {{ border-color: rgba(245, 158, 11, 0.35); }}
     .news-col-header {{
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding-bottom: 10px;
-      border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+      padding-bottom: 10px; border-bottom: 1px solid var(--border);
     }}
-
-    .news-col-title {{
-      font-size: 1rem;
-      font-weight: 700;
-    }}
-
-    .news-list {{
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }}
-
+    .news-col-title {{ font-size: 1rem; font-weight: 700; }}
+    .news-list {{ display: flex; flex-direction: column; gap: 10px; }}
     .news-item {{
-      background: rgba(7, 13, 25, 0.5);
-      border: 1px solid rgba(34, 50, 79, 0.75);
-      border-radius: 10px;
-      padding: 12px 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
+      background: rgba(7, 13, 25, 0.5); border: 1px solid rgba(34, 50, 79, 0.75);
+      border-radius: 10px; padding: 12px 14px;
+      display: flex; flex-direction: column; gap: 6px;
       transition: border-color 0.15s ease, background 0.15s ease;
     }}
-
-    .news-item:hover {{
-      border-color: #38bdf8;
-      background: rgba(15, 29, 54, 0.8);
+    .news-item:hover {{ border-color: #38bdf8; background: rgba(15, 29, 54, 0.8); }}
+    .news-item.hidden {{ display: none; }}
+    .news-top {{ display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }}
+    .news-badges {{ display: inline-flex; align-items: center; gap: 6px; }}
+    .news-badge {{ font-size: 0.75rem; font-weight: 700; padding: 2px 8px; border-radius: 6px; }}
+    .tag-bull {{ background: rgba(255, 77, 90, 0.18); color: #ff6b76; border: 1px solid rgba(255, 77, 90, 0.35); }}
+    .tag-bear {{ background: rgba(0, 208, 132, 0.18); color: #34d399; border: 1px solid rgba(0, 208, 132, 0.35); }}
+    .tag-neutral {{ background: rgba(148, 163, 184, 0.16); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.3); }}
+    .geo-alert-pill {{
+      font-size: 0.72rem; font-weight: 700; padding: 2px 7px; border-radius: 6px;
+      background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.45);
     }}
-
-    .news-item.hidden {{
-      display: none;
-    }}
-
-    .news-top {{
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 6px;
-    }}
-
-    .news-badge {{
-      font-size: 0.75rem;
-      font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 6px;
-    }}
-
-    .tag-bull {{
-      background: rgba(255, 77, 90, 0.18);
-      color: #ff6b76;
-      border: 1px solid rgba(255, 77, 90, 0.35);
-    }}
-
-    .tag-bear {{
-      background: rgba(0, 208, 132, 0.18);
-      color: #34d399;
-      border: 1px solid rgba(0, 208, 132, 0.35);
-    }}
-
-    .tag-neutral {{
-      background: rgba(148, 163, 184, 0.16);
-      color: #cbd5e1;
-      border: 1px solid rgba(148, 163, 184, 0.3);
-    }}
-
-    .news-meta {{
-      font-size: 0.75rem;
-      color: var(--text-muted);
-    }}
-
-    .news-link {{
-      color: var(--text-primary);
-      text-decoration: none;
-      font-size: 0.92rem;
-      font-weight: 500;
-      line-height: 1.45;
-    }}
-
-    .news-link:hover {{
-      color: var(--accent-blue);
-      text-decoration: underline;
-    }}
-
-    .news-empty {{
-      color: var(--text-muted);
-      font-size: 0.9rem;
-      padding: 16px 0;
-      text-align: center;
-    }}
+    .news-meta {{ font-size: 0.75rem; color: var(--text-muted); }}
+    .news-link {{ color: var(--text-primary); text-decoration: none; font-size: 0.92rem; font-weight: 500; line-height: 1.45; }}
+    .news-link:hover {{ color: var(--accent-blue); text-decoration: underline; }}
+    .news-empty {{ color: var(--text-muted); font-size: 0.9rem; padding: 16px 0; text-align: center; }}
 
     footer {{
-      text-align: center;
-      font-size: 0.78rem;
-      color: var(--text-muted);
-      border-top: 1px solid var(--border);
-      padding-top: 18px;
-      margin-top: 8px;
+      text-align: center; font-size: 0.78rem; color: var(--text-muted);
+      border-top: 1px solid var(--border); padding-top: 18px; margin-top: 8px;
     }}
 
-    /* 響應式版面 */
     @media (max-width: 1200px) {{
-      .metrics-grid {{ grid-template-columns: repeat(3, 1fr); }}
+      .metrics-grid {{ grid-template-columns: repeat(2, 1fr); }}
       .charts-grid {{ grid-template-columns: 1fr; }}
     }}
-
     @media (max-width: 960px) {{
       .hero-panel {{ grid-template-columns: 1fr; }}
       .tw-grid {{ grid-template-columns: 1fr; }}
       .news-grid {{ grid-template-columns: 1fr; }}
     }}
-
-    @media (max-width: 640px) {{
-      .metrics-grid {{ grid-template-columns: repeat(2, 1fr); }}
-    }}
   </style>
 </head>
 <body>
   <div class="container">
-    <!-- 頁首 -->
     <header class="top-bar">
       <div class="brand-title">
         <div class="brand-dot"></div>
         <div>
           <h1>台股盤前多空推演儀表板</h1>
-          <div class="brand-sub">跨市場先行指標 × 均線技術位階 × 國際財經消息情緒量化模型</div>
+          <div class="brand-sub">跨市場先行指標 × 均線技術位階 × 國際財經與地緣政治風險雷達</div>
         </div>
       </div>
       <div class="update-badge">
@@ -1629,9 +1334,14 @@ def render_html(
             <div class="factor-val mono">{model['us_score']:.1f} <span class="unit">分</span></div>
           </div>
           <div class="factor-item">
-            <div class="factor-name">新聞情緒分數 (40%)</div>
+            <div class="factor-name">綜合新聞情緒 (40%)</div>
             <div class="factor-val mono">{model['news_score']:.1f} <span class="unit">分</span></div>
           </div>
+        </div>
+
+        <div class="geo-status-bar geo-{geo_key}">
+          <span>地緣政治雷達</span>
+          <strong>{html.escape(model['geo_level_label'])}</strong>
         </div>
       </div>
 
@@ -1643,10 +1353,10 @@ def render_html(
       </div>
     </section>
 
-    <!-- 美股與宏觀先行指標卡片 -->
+    <!-- 美股、宏觀與避險資產卡片 -->
     <section class="section-block">
       <div class="section-top">
-        <h2 class="section-heading">昨夜美股與宏觀先行指標</h2>
+        <h2 class="section-heading">昨夜美股、匯率與避險商品先行指標</h2>
         <span class="legend-hint">報價配色採台股習慣：<span style="color: var(--tw-up); font-weight: 700;">紅漲</span> ／ <span style="color: var(--tw-down); font-weight: 700;">綠跌</span></span>
       </div>
       <div class="metrics-grid">
@@ -1702,15 +1412,50 @@ def render_html(
       </div>
     </section>
 
-    <!-- 國際與台股新聞列表 -->
+    <!-- 地緣政治與突發事件雷達新聞 -->
+    <section class="section-block">
+      <div class="section-top">
+        <h2 class="section-heading">地緣政治與突發事件雷達（中英文各最新 8 則）</h2>
+        <div class="news-controls" data-control-group="geo">
+          <button class="filter-btn active" onclick="filterNews('geo', 'all', this)">全部（{g_stats['total']}）</button>
+          <button class="filter-btn" onclick="filterNews('geo', 'bear', this)">[利空]（{g_stats['bear']}）</button>
+          <button class="filter-btn" onclick="filterNews('geo', 'bull', this)">[利多]（{g_stats['bull']}）</button>
+          <button class="filter-btn" onclick="filterNews('geo', 'neutral', this)">[中性]（{g_stats['neutral']}）</button>
+        </div>
+      </div>
+
+      <div class="news-grid">
+        <div class="news-column geo-column">
+          <div class="news-col-header">
+            <div class="news-col-title">中文地緣政治與黑天鵝焦點</div>
+            <span class="date-chip">最新 {len(geo_zh_news)} 則</span>
+          </div>
+          <div class="news-list">
+            {geo_zh_html}
+          </div>
+        </div>
+
+        <div class="news-column geo-column">
+          <div class="news-col-header">
+            <div class="news-col-title">英文地緣政治與國際突發焦點</div>
+            <span class="date-chip">最新 {len(geo_en_news)} 則</span>
+          </div>
+          <div class="news-list">
+            {geo_en_html}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 國際與台股財經新聞列表 -->
     <section class="section-block">
       <div class="section-top">
         <h2 class="section-heading">國際與台股財經新聞情緒掃描（中英文各最新 10 則）</h2>
-        <div class="news-controls">
-          <button class="filter-btn active" data-filter="all" onclick="filterNews('all', this)">全部（{stats['total']}）</button>
-          <button class="filter-btn" data-filter="bull" onclick="filterNews('bull', this)">[利多]（{stats['bull']}）</button>
-          <button class="filter-btn" data-filter="bear" onclick="filterNews('bear', this)">[利空]（{stats['bear']}）</button>
-          <button class="filter-btn" data-filter="neutral" onclick="filterNews('neutral', this)">[中性]（{stats['neutral']}）</button>
+        <div class="news-controls" data-control-group="fin">
+          <button class="filter-btn active" onclick="filterNews('fin', 'all', this)">全部（{f_stats['total']}）</button>
+          <button class="filter-btn" onclick="filterNews('fin', 'bull', this)">[利多]（{f_stats['bull']}）</button>
+          <button class="filter-btn" onclick="filterNews('fin', 'bear', this)">[利空]（{f_stats['bear']}）</button>
+          <button class="filter-btn" onclick="filterNews('fin', 'neutral', this)">[中性]（{f_stats['neutral']}）</button>
         </div>
       </div>
 
@@ -1749,7 +1494,6 @@ def render_html(
     Chart.defaults.borderColor = 'rgba(34, 50, 79, 0.7)';
     Chart.defaults.font.family = '"Noto Sans TC", "JetBrains Mono", sans-serif';
 
-    // 圖表 1：^TWII 加權指數 + MA5 / MA20 / MA60
     const twiiCtx = document.getElementById('twiiMaChart').getContext('2d');
     new Chart(twiiCtx, {{
       type: 'line',
@@ -1806,10 +1550,7 @@ def render_html(
         maintainAspectRatio: false,
         interaction: {{ mode: 'index', intersect: false }},
         plugins: {{
-          legend: {{
-            position: 'top',
-            labels: {{ boxWidth: 14, usePointStyle: true, padding: 14 }}
-          }},
+          legend: {{ position: 'top', labels: {{ boxWidth: 14, usePointStyle: true, padding: 14 }} }},
           tooltip: {{
             backgroundColor: 'rgba(7, 13, 25, 0.95)',
             borderColor: '#334e7c',
@@ -1824,28 +1565,17 @@ def render_html(
           }}
         }},
         scales: {{
-          x: {{
-            ticks: {{ maxTicksLimit: 8 }},
-            grid: {{ display: false }}
-          }},
-          y: {{
-            position: 'right',
-            ticks: {{
-              callback: (v) => v.toLocaleString('en-US')
-            }}
-          }}
+          x: {{ ticks: {{ maxTicksLimit: 8 }}, grid: {{ display: false }} }},
+          y: {{ position: 'right', ticks: {{ callback: (v) => v.toLocaleString('en-US') }} }}
         }}
       }}
     }});
 
-    // 圖表 2：^TWII vs TSM 對照圖（支援雙軸價格 / 累積漲跌幅切換）
     const cmpCtx = document.getElementById('compareChart').getContext('2d');
     let compareChart = null;
 
     function renderCompareChart(mode) {{
-      if (compareChart) {{
-        compareChart.destroy();
-      }}
+      if (compareChart) {{ compareChart.destroy(); }}
       const isDual = mode === 'dual';
       document.getElementById('compareSubText').textContent = isDual
         ? '雙軸價格對照：左軸 ^TWII（點）、右軸 TSM（美元）'
@@ -1887,10 +1617,7 @@ def render_html(
           maintainAspectRatio: false,
           interaction: {{ mode: 'index', intersect: false }},
           plugins: {{
-            legend: {{
-              position: 'top',
-              labels: {{ boxWidth: 14, usePointStyle: true, padding: 14 }}
-            }},
+            legend: {{ position: 'top', labels: {{ boxWidth: 14, usePointStyle: true, padding: 14 }} }},
             tooltip: {{
               backgroundColor: 'rgba(7, 13, 25, 0.95)',
               borderColor: '#334e7c',
@@ -1910,25 +1637,14 @@ def render_html(
             }}
           }},
           scales: {{
-            x: {{
-              ticks: {{ maxTicksLimit: 8 }},
-              grid: {{ display: false }}
-            }},
+            x: {{ ticks: {{ maxTicksLimit: 8 }}, grid: {{ display: false }} }},
             y: {{
-              type: 'linear',
-              position: 'left',
-              ticks: {{
-                callback: (v) => isDual ? v.toLocaleString('en-US') : `${{v > 0 ? '+' : ''}}${{v}}%`
-              }}
+              type: 'linear', position: 'left',
+              ticks: {{ callback: (v) => isDual ? v.toLocaleString('en-US') : `${{v > 0 ? '+' : ''}}${{v}}%` }}
             }},
             y1: isDual ? {{
-              type: 'linear',
-              position: 'right',
-              grid: {{ drawOnChartArea: false }},
-              ticks: {{
-                color: '#f59e0b',
-                callback: (v) => '$' + v.toFixed(0)
-              }}
+              type: 'linear', position: 'right', grid: {{ drawOnChartArea: false }},
+              ticks: {{ color: '#f59e0b', callback: (v) => '$' + v.toFixed(0) }}
             }} : {{ display: false }}
           }}
         }}
@@ -1943,11 +1659,10 @@ def render_html(
 
     renderCompareChart('dual');
 
-    // 新聞多空篩選互動
-    function filterNews(sentiment, btnEl) {{
-      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    function filterNews(group, sentiment, btnEl) {{
+      document.querySelectorAll(`[data-control-group="${{group}}"] .filter-btn`).forEach(b => b.classList.remove('active'));
       if (btnEl) btnEl.classList.add('active');
-      document.querySelectorAll('.news-item').forEach(item => {{
+      document.querySelectorAll(`.news-item[data-group="${{group}}"]`).forEach(item => {{
         const match = sentiment === 'all' || item.dataset.sentiment === sentiment;
         item.classList.toggle('hidden', !match);
       }});
@@ -1967,7 +1682,7 @@ def main() -> None:
     updated_at = now_tw.strftime("%Y-%m-%d %H:%M:%S")
     print(f"=== 開始建置台股盤前多空推演儀表板 ({updated_at}) ===")
 
-    # 1. 抓取美股與宏觀先行指標
+    # 1. 抓取美股、宏觀與避險商品先行指標
     us_data = {}
     for spec in US_MACRO_SPECS:
         sym = spec["symbol"]
@@ -1982,24 +1697,28 @@ def main() -> None:
         print(f"[2/4] 抓取台股基準 {sym} ({spec['name']}) 與近 3 個月技術指標...")
         tw_data[sym] = fetch_symbol_history(sym, calc_indicators=True)
 
-    # 3. 抓取中英文 Google News RSS
-    print("[3/4] 抓取中英文 Google News RSS 財經焦點...")
-    try:
-        zh_news = fetch_google_news_rss(RSS_FEEDS["zh"]["url"], "zh", limit=10)
-    except Exception as exc:
-        print(f"  [警告] 中文 RSS 抓取失敗：{exc}")
-        zh_news = []
+    # 3. 抓取四組 Google News RSS（財經中英文 + 地緣政治中英文）
+    print("[3/4] 抓取財經焦點與地緣政治雷達 RSS...")
+    news_results = {}
+    for key, cfg in RSS_FEEDS.items():
+        lang = "zh" if key in ("zh", "geo_zh") else "en"
+        try:
+            news_results[key] = fetch_google_news_rss(cfg["url"], lang, limit=cfg["limit"])
+        except Exception as exc:
+            print(f"  [警告] {cfg['name']} 抓取失敗：{exc}")
+            news_results[key] = []
 
-    try:
-        en_news = fetch_google_news_rss(RSS_FEEDS["en"]["url"], "en", limit=10)
-    except Exception as exc:
-        print(f"  [警告] 英文 RSS 抓取失敗：{exc}")
-        en_news = []
+    zh_news = news_results["zh"]
+    en_news = news_results["en"]
+    geo_zh_news = news_results["geo_zh"]
+    geo_en_news = news_results["geo_en"]
 
     # 4. 多空綜合推演與 HTML 輸出
-    print("[4/4] 計算盤前多空指數與生成互動式網頁...")
-    model = compute_premarket_model(us_data, zh_news, en_news)
-    bullets = generate_summary_bullets(us_data, tw_data, zh_news, en_news, model)
+    print("[4/4] 計算盤前多空指數、地緣風險評級與生成互動式網頁...")
+    model = compute_premarket_model(us_data, zh_news, en_news, geo_zh_news, geo_en_news)
+    bullets = generate_summary_bullets(
+        us_data, tw_data, zh_news, en_news, geo_zh_news, geo_en_news, model
+    )
     chart_payload = build_chart_payload(tw_data["^TWII"], us_data["TSM"])
 
     html_content = render_html(
@@ -2008,6 +1727,8 @@ def main() -> None:
         tw_data=tw_data,
         zh_news=zh_news,
         en_news=en_news,
+        geo_zh_news=geo_zh_news,
+        geo_en_news=geo_en_news,
         model=model,
         bullets=bullets,
         chart_payload=chart_payload,
@@ -2018,12 +1739,13 @@ def main() -> None:
 
     print("\n=== 盤前推演結果摘要 ===")
     print(f"綜合多空指數：{model['composite_score']} / 100 分 → {model['signal_color_name']} {model['signal_label']}")
-    print(f"  - 美股先行指標 (60%)：{model['us_score']:.1f} 分（VIX 調整 {model['vix_adj']:+.1f}、匯率調整 {model['fx_adj']:+.1f}）")
-    print(f"  - 國際新聞情緒 (40%)：{model['news_score']:.1f} 分（利多 {model['news_stats']['bull']} / 利空 {model['news_stats']['bear']} / 中性 {model['news_stats']['neutral']}）")
+    print(f"  - 美股先行指標 (60%)：{model['us_score']:.1f} 分（VIX {model['vix_adj']:+.1f}、匯率 {model['fx_adj']:+.1f}、商品 {model['commodity_adj']:+.1f}）")
+    print(f"  - 綜合新聞情緒 (40%)：{model['news_score']:.1f} 分（財經 {model['fin_news_score']:.1f} / 地緣 {model['geo_news_score']:.1f}）")
+    print(f"  - 地緣政治雷達：{model['geo_level_label']}（警戒調整 {model['geo_penalty']:+.1f} 分，高強度警示 {model['geo_high_alert_count']} 則）")
     print(f"已成功輸出儀表板：{OUTPUT_HTML}")
 
     if args.open:
-        webbrowser.open(f"file:///{OUTPUT_HTML.replace(os.sep, '/')}")
+        webbrowser.open(pathlib.Path(OUTPUT_HTML).as_uri())
 
 
 if __name__ == "__main__":
