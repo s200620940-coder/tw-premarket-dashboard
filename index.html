@@ -1,0 +1,1565 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>台股盤前多空推演儀表板</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg-base: #070d19;
+      --bg-surface: #0f172a;
+      --bg-card: #131e33;
+      --bg-card-hover: #182742;
+      --border: #22324f;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      /* 台股漲跌習慣：紅漲綠跌 */
+      --tw-up: #ff4d5a;
+      --tw-up-bg: rgba(255, 77, 90, 0.14);
+      --tw-down: #00d084;
+      --tw-down-bg: rgba(0, 208, 132, 0.14);
+
+      /* 決策燈號語意：綠燈偏多 / 黃燈震盪 / 紅燈警戒 */
+      --sig-bull: #22c55e;
+      --sig-bull-glow: rgba(34, 197, 94, 0.35);
+      --sig-neutral: #facc15;
+      --sig-neutral-glow: rgba(250, 204, 21, 0.35);
+      --sig-bear: #ef4444;
+      --sig-bear-glow: rgba(239, 68, 68, 0.35);
+
+      --accent-blue: #38bdf8;
+      --accent-amber: #f59e0b;
+      --accent-purple: #a78bfa;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Noto Sans TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at 15% 0%, #101f3d 0%, var(--bg-base) 55%);
+      color: var(--text-primary);
+      line-height: 1.6;
+      min-height: 100vh;
+      padding: 24px 20px 48px;
+    }
+
+    .mono {
+      font-family: "JetBrains Mono", "Consolas", monospace;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* 頁首標題 */
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--accent-blue);
+      box-shadow: 0 0 12px var(--accent-blue);
+    }
+
+    .brand-title h1 {
+      font-size: 1.55rem;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+    }
+
+    .brand-sub {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .update-badge {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    .update-badge strong {
+      color: var(--text-primary);
+    }
+
+    /* 頂部決策看板 */
+    .hero-panel {
+      background: linear-gradient(145deg, #132038 0%, #0d1628 100%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 28px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    .signal-box {
+      background: rgba(7, 13, 25, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .signal-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .traffic-light {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .signal-bull .traffic-light {
+      background: radial-gradient(circle at 35% 35%, #86efac, var(--sig-bull));
+      box-shadow: 0 0 24px var(--sig-bull-glow), 0 0 8px var(--sig-bull);
+    }
+    .signal-neutral .traffic-light {
+      background: radial-gradient(circle at 35% 35%, #fef08a, var(--sig-neutral));
+      box-shadow: 0 0 24px var(--sig-neutral-glow), 0 0 8px var(--sig-neutral);
+    }
+    .signal-bear .traffic-light {
+      background: radial-gradient(circle at 35% 35%, #fca5a5, var(--sig-bear));
+      box-shadow: 0 0 24px var(--sig-bear-glow), 0 0 8px var(--sig-bear);
+    }
+
+    .signal-caption {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      letter-spacing: 0.05em;
+    }
+
+    .signal-title {
+      font-size: 1.5rem;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+    }
+
+    .signal-bull .signal-title { color: var(--sig-bull); }
+    .signal-neutral .signal-title { color: var(--sig-neutral); }
+    .signal-bear .signal-title { color: var(--sig-bear); }
+
+    .score-display {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .score-num {
+      font-size: 3.1rem;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .signal-bull .score-num { color: var(--sig-bull); }
+    .signal-neutral .score-num { color: var(--sig-neutral); }
+    .signal-bear .score-num { color: var(--sig-bear); }
+
+    .score-max {
+      font-size: 1rem;
+      color: var(--text-muted);
+    }
+
+    .gauge-wrap {
+      position: relative;
+      padding-top: 6px;
+    }
+
+    .gauge-bar {
+      height: 10px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #ef4444 0%, #ef4444 39%, #facc15 40%, #facc15 59%, #22c55e 60%, #22c55e 100%);
+      position: relative;
+    }
+
+    .gauge-marker {
+      position: absolute;
+      top: 2px;
+      width: 4px;
+      height: 18px;
+      background: #ffffff;
+      border-radius: 2px;
+      box-shadow: 0 0 8px rgba(255, 255, 255, 0.9);
+      transform: translateX(-50%);
+    }
+
+    .gauge-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    .factor-breakdown {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+    }
+
+    .factor-item {
+      background: rgba(19, 30, 51, 0.8);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .factor-name {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    .factor-val {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-top: 2px;
+    }
+
+    /* 盤前推演摘要 */
+    .summary-box {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .section-heading {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-heading::before {
+      content: "";
+      width: 4px;
+      height: 18px;
+      border-radius: 2px;
+      background: var(--accent-blue);
+      display: inline-block;
+    }
+
+    .summary-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .summary-list li {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(34, 50, 79, 0.85);
+      border-left: 3px solid var(--accent-blue);
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 0.92rem;
+    }
+
+    .summary-list li:last-child {
+      border-left-color: var(--text-muted);
+      color: var(--text-secondary);
+      font-size: 0.85rem;
+    }
+
+    .bullet-title {
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+
+    .bullet-text {
+      color: #cbd5e1;
+    }
+
+    /* 通用區塊標題列 */
+    .section-block {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .section-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .legend-hint {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* 美股與宏觀卡片網格 */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 14px;
+    }
+
+    .metric-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .metric-card:hover {
+      transform: translateY(-2px);
+      background: var(--bg-card-hover);
+      border-color: #334e7c;
+    }
+
+    .metric-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 6px;
+    }
+
+    .metric-name {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .metric-symbol {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .date-chip {
+      font-size: 0.68rem;
+      color: var(--text-secondary);
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--border);
+      padding: 2px 6px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .metric-price {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-top: 2px;
+    }
+
+    .unit {
+      font-size: 0.75rem;
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+
+    .metric-change {
+      font-size: 0.9rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      width: fit-content;
+    }
+
+    .diff-pts {
+      font-size: 0.78rem;
+      font-weight: 500;
+      opacity: 0.9;
+    }
+
+    .tw-up {
+      color: var(--tw-up);
+      background: var(--tw-up-bg);
+    }
+
+    .tw-down {
+      color: var(--tw-down);
+      background: var(--tw-down-bg);
+    }
+
+    .tw-flat {
+      color: var(--text-secondary);
+      background: rgba(148, 163, 184, 0.14);
+    }
+
+    /* 台股基準技術面卡片 */
+    .tw-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .tw-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .tw-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .sym-inline {
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--accent-blue);
+      margin-left: 4px;
+    }
+
+    .trend-tag {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .trend-up { background: rgba(255, 77, 90, 0.16); color: #ff7a84; border: 1px solid rgba(255, 77, 90, 0.35); }
+    .trend-down { background: rgba(0, 208, 132, 0.16); color: #4ade80; border: 1px solid rgba(0, 208, 132, 0.35); }
+    .trend-mix { background: rgba(250, 204, 21, 0.15); color: #fde047; border: 1px solid rgba(250, 204, 21, 0.3); }
+
+    .tw-price-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .tw-price {
+      font-size: 1.55rem;
+      font-weight: 700;
+    }
+
+    .ma-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+    }
+
+    .ma-item {
+      background: rgba(7, 13, 25, 0.5);
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+    }
+
+    .ma-label {
+      color: var(--text-secondary);
+      font-family: "Noto Sans TC", sans-serif;
+    }
+
+    .ma-val {
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .rsi-tag {
+      font-size: 0.76rem;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+    .rsi-hot { background: rgba(255, 77, 90, 0.2); color: #ff7a84; }
+    .rsi-cold { background: rgba(0, 208, 132, 0.2); color: #4ade80; }
+    .rsi-mid { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; }
+
+    /* 圖表區 */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    .chart-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .chart-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .chart-title {
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .chart-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .chart-canvas-wrap {
+      position: relative;
+      height: 340px;
+      width: 100%;
+    }
+
+    .toggle-group {
+      display: inline-flex;
+      background: rgba(7, 13, 25, 0.75);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 3px;
+      gap: 4px;
+    }
+
+    .toggle-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .toggle-btn.active {
+      background: var(--accent-blue);
+      color: #071120;
+    }
+
+    /* 新聞專區 */
+    .news-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .filter-btn {
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .filter-btn.active {
+      background: var(--accent-blue);
+      border-color: var(--accent-blue);
+      color: #071120;
+    }
+
+    .news-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    .news-column {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .news-col-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .news-col-title {
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .news-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .news-item {
+      background: rgba(7, 13, 25, 0.5);
+      border: 1px solid rgba(34, 50, 79, 0.75);
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .news-item:hover {
+      border-color: #38bdf8;
+      background: rgba(15, 29, 54, 0.8);
+    }
+
+    .news-item.hidden {
+      display: none;
+    }
+
+    .news-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .news-badge {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .tag-bull {
+      background: rgba(255, 77, 90, 0.18);
+      color: #ff6b76;
+      border: 1px solid rgba(255, 77, 90, 0.35);
+    }
+
+    .tag-bear {
+      background: rgba(0, 208, 132, 0.18);
+      color: #34d399;
+      border: 1px solid rgba(0, 208, 132, 0.35);
+    }
+
+    .tag-neutral {
+      background: rgba(148, 163, 184, 0.16);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+    }
+
+    .news-meta {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .news-link {
+      color: var(--text-primary);
+      text-decoration: none;
+      font-size: 0.92rem;
+      font-weight: 500;
+      line-height: 1.45;
+    }
+
+    .news-link:hover {
+      color: var(--accent-blue);
+      text-decoration: underline;
+    }
+
+    .news-empty {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      padding: 16px 0;
+      text-align: center;
+    }
+
+    footer {
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border);
+      padding-top: 18px;
+      margin-top: 8px;
+    }
+
+    /* 響應式版面 */
+    @media (max-width: 1200px) {
+      .metrics-grid { grid-template-columns: repeat(3, 1fr); }
+      .charts-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 960px) {
+      .hero-panel { grid-template-columns: 1fr; }
+      .tw-grid { grid-template-columns: 1fr; }
+      .news-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 640px) {
+      .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 頁首 -->
+    <header class="top-bar">
+      <div class="brand-title">
+        <div class="brand-dot"></div>
+        <div>
+          <h1>台股盤前多空推演儀表板</h1>
+          <div class="brand-sub">跨市場先行指標 × 均線技術位階 × 國際財經消息情緒量化模型</div>
+        </div>
+      </div>
+      <div class="update-badge">
+        資料更新時間：<strong class="mono">2026-12-18 00:35:45</strong>（台灣時間）
+      </div>
+    </header>
+
+    <!-- 頂部決策看板 -->
+    <section class="hero-panel">
+      <div class="signal-box signal-bull">
+        <div class="signal-header">
+          <div class="traffic-light" title="綠色燈號"></div>
+          <div>
+            <div class="signal-caption">今日盤前綜合判定（綠色燈號）</div>
+            <div class="signal-title">【偏多看待】</div>
+          </div>
+        </div>
+
+        <div class="score-display">
+          <span class="score-num mono">100</span>
+          <span class="score-max mono">/ 100 分</span>
+        </div>
+
+        <div class="gauge-wrap">
+          <div class="gauge-bar"></div>
+          <div class="gauge-marker" style="left: 100%;"></div>
+          <div class="gauge-labels mono">
+            <span>0 偏空警戒</span>
+            <span>40 震盪</span>
+            <span>60 偏多</span>
+            <span>100</span>
+          </div>
+        </div>
+
+        <div class="factor-breakdown">
+          <div class="factor-item">
+            <div class="factor-name">美股先行指標 (60%)</div>
+            <div class="factor-val mono">100.0 <span class="unit">分</span></div>
+          </div>
+          <div class="factor-item">
+            <div class="factor-name">新聞情緒分數 (40%)</div>
+            <div class="factor-val mono">100.0 <span class="unit">分</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="summary-box">
+        <h2 class="section-heading">今日盤前推演摘要</h2>
+        <ul class="summary-list">
+          
+        <li>
+            <span class="bullet-title">昨夜美股與宏觀表現：</span>
+            <span class="bullet-text">台積電 ADR（TSM）收 353.23 美元（+5.95%），費城半導體（^SOX）+6.67%、那斯達克 +3.48%、標普 500 +2.63%；科技與半導體族群全面走強，對今日台股電子權值股開盤形成顯著正向拉抬。恐慌指數 ^VIX 收在 20.94（-11.91%），恐慌情緒顯著降溫；美元兌台幣（TWD=X）報 33.112（+0.02%，匯率持穩）。</span>
+        </li>
+        
+
+        <li>
+            <span class="bullet-title">國際與台股新聞多空因子：</span>
+            <span class="bullet-text">近 20 則中英文財經新聞中，系統判讀 [利多] 18 則、[利空] 0 則、[中性] 2 則，消息面情緒得分 100.0 分。主要正向催化焦點如：「快訊》台指期夜盤衝上39K 狂飆逾千點 費半勁揚6％」。</span>
+        </li>
+        
+
+        <li>
+            <span class="bullet-title">加權指數均線支撐與壓力參考：</span>
+            <span class="bullet-text">台灣加權指數（^TWII）最新收盤 38,267.23 點（+3.80%，2026-12-17），下方均線支撐參考：5 日線 (MA5) 37,015.67；上方均線壓力參考：20 日月線 (MA20) 38,849.79、60 日季線 (MA60) 43,427.41；14 日 RSI 為 44.5（空方整理區間）。權值指標台積電（2330.TW）收 2,090.00 元（RSI 43.97）、元大台灣50（0050.TW）收 89.95 元（RSI 44.85）。</span>
+        </li>
+        
+
+        <li>
+            <span class="bullet-title">風險提示與免責聲明：</span>
+            <span class="bullet-text">今日綜合盤前多空指數為 100 分，對應 綠色燈號 【偏多看待】（美股先行指標 100.0 分 × 60% ＋ 新聞情緒 100.0 分 × 40%）。以上內容僅供量化指標與市場情緒參考，非投資建議或獲利保證，盤中仍須留意現貨量能與期指變化。</span>
+        </li>
+        
+        </ul>
+      </div>
+    </section>
+
+    <!-- 美股與宏觀先行指標卡片 -->
+    <section class="section-block">
+      <div class="section-top">
+        <h2 class="section-heading">昨夜美股與宏觀先行指標</h2>
+        <span class="legend-hint">報價配色採台股習慣：<span style="color: var(--tw-up); font-weight: 700;">紅漲</span> ／ <span style="color: var(--tw-down); font-weight: 700;">綠跌</span></span>
+      </div>
+      <div class="metrics-grid">
+        
+            <div class="metric-card">
+                <div class="metric-header">
+                    <div>
+                        <div class="metric-name">台積電 ADR</div>
+                        <div class="metric-symbol">TSM · 權值王領先指標</div>
+                    </div>
+                    <span class="date-chip">2026-12-17</span>
+                </div>
+                <div class="metric-price mono">353.23 <span class="unit">USD</span></div>
+                <div class="metric-change mono tw-up">
+                    <span>▲ +5.95%</span>
+                    <span class="diff-pts">(+19.83)</span>
+                </div>
+            </div>
+            
+            <div class="metric-card">
+                <div class="metric-header">
+                    <div>
+                        <div class="metric-name">費城半導體指數</div>
+                        <div class="metric-symbol">^SOX · 全球半導體風向球</div>
+                    </div>
+                    <span class="date-chip">2026-12-17</span>
+                </div>
+                <div class="metric-price mono">9,995.15 <span class="unit">點</span></div>
+                <div class="metric-change mono tw-up">
+                    <span>▲ +6.67%</span>
+                    <span class="diff-pts">(+625.22)</span>
+                </div>
+            </div>
+            
+            <div class="metric-card">
+                <div class="metric-header">
+                    <div>
+                        <div class="metric-name">那斯達克指數</div>
+                        <div class="metric-symbol">^IXIC · 美國科技股指標</div>
+                    </div>
+                    <span class="date-chip">2026-12-17</span>
+                </div>
+                <div class="metric-price mono">24,263.39 <span class="unit">點</span></div>
+                <div class="metric-change mono tw-up">
+                    <span>▲ +3.48%</span>
+                    <span class="diff-pts">(+814.89)</span>
+                </div>
+            </div>
+            
+            <div class="metric-card">
+                <div class="metric-header">
+                    <div>
+                        <div class="metric-name">標普 500 指數</div>
+                        <div class="metric-symbol">^GSPC · 美股大盤基準</div>
+                    </div>
+                    <span class="date-chip">2026-12-17</span>
+                </div>
+                <div class="metric-price mono">7,157.81 <span class="unit">點</span></div>
+                <div class="metric-change mono tw-up">
+                    <span>▲ +2.63%</span>
+                    <span class="diff-pts">(+183.73)</span>
+                </div>
+            </div>
+            
+            <div class="metric-card">
+                <div class="metric-header">
+                    <div>
+                        <div class="metric-name">VIX 恐慌指數</div>
+                        <div class="metric-symbol">^VIX · 市場波動避險情緒</div>
+                    </div>
+                    <span class="date-chip">2026-12-17</span>
+                </div>
+                <div class="metric-price mono">20.94 <span class="unit">點</span></div>
+                <div class="metric-change mono tw-down">
+                    <span>▼ -11.91%</span>
+                    <span class="diff-pts">(-2.83)</span>
+                </div>
+            </div>
+            
+            <div class="metric-card">
+                <div class="metric-header">
+                    <div>
+                        <div class="metric-name">美元兌台幣匯率</div>
+                        <div class="metric-symbol">TWD=X · 升值利外資匯入</div>
+                    </div>
+                    <span class="date-chip">2026-12-17</span>
+                </div>
+                <div class="metric-price mono">33.112 <span class="unit">TWD</span></div>
+                <div class="metric-change mono tw-up">
+                    <span>▲ +0.02%</span>
+                    <span class="diff-pts">(+0.008)</span>
+                </div>
+            </div>
+            
+      </div>
+    </section>
+
+    <!-- 台股基準標的與技術指標 -->
+    <section class="section-block">
+      <div class="section-top">
+        <h2 class="section-heading">台股基準標的與近 3 個月技術位階（MA5 / MA20 / MA60 / 14 日 RSI）</h2>
+        <span class="legend-hint">均線與 RSI 採近 6 個月完整日線計算，確保近 3 個月數值無斷層</span>
+      </div>
+      <div class="tw-grid">
+        
+            <div class="tw-card">
+                <div class="tw-card-top">
+                    <div>
+                        <div class="metric-name">台灣加權指數 <span class="sym-inline">^TWII</span></div>
+                        <div class="metric-symbol">最新交易日：2026-12-17</div>
+                    </div>
+                    <span class="trend-tag trend-mix">均線糾結整理</span>
+                </div>
+                <div class="tw-price-row">
+                    <div class="tw-price mono">38,267.23 <span class="unit">點</span></div>
+                    <div class="metric-change mono tw-up">▲ +3.80% (+1,400.71)</div>
+                </div>
+                <div class="ma-grid mono">
+                    <div class="ma-item">
+                        <span class="ma-label">MA5 週線</span>
+                        <span class="ma-val">37,015.67</span>
+                    </div>
+                    <div class="ma-item">
+                        <span class="ma-label">MA20 月線</span>
+                        <span class="ma-val">38,849.79</span>
+                    </div>
+                    <div class="ma-item">
+                        <span class="ma-label">MA60 季線</span>
+                        <span class="ma-val">43,427.41</span>
+                    </div>
+                    <div class="ma-item">
+                        <span class="ma-label">14 日 RSI</span>
+                        <span class="ma-val"><span class="rsi-tag rsi-mid">44.5 中性</span></span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="tw-card">
+                <div class="tw-card-top">
+                    <div>
+                        <div class="metric-name">台積電 <span class="sym-inline">2330.TW</span></div>
+                        <div class="metric-symbol">最新交易日：2026-12-17</div>
+                    </div>
+                    <span class="trend-tag trend-mix">均線糾結整理</span>
+                </div>
+                <div class="tw-price-row">
+                    <div class="tw-price mono">2,090.00 <span class="unit">元</span></div>
+                    <div class="metric-change mono tw-up">▲ +3.47% (+70.00)</div>
+                </div>
+                <div class="ma-grid mono">
+                    <div class="ma-item">
+                        <span class="ma-label">MA5 週線</span>
+                        <span class="ma-val">2,034.00</span>
+                    </div>
+                    <div class="ma-item">
+                        <span class="ma-label">MA20 月線</span>
+                        <span class="ma-val">2,142.50</span>
+                    </div>
+                    <div class="ma-item">
+                        <span class="ma-label">MA60 季線</span>
+                        <span class="ma-val">2,309.25</span>
+                    </div>
+                    <div class="ma-item">
+                        <span class="ma-label">14 日 RSI</span>
+                        <span class="ma-val"><span class="rsi-tag rsi-mid">44.0 中性</span></span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="tw-card">
+                <div class="tw-card-top">
+                    <div>
+                        <div class="metric-name">元大台灣50 <span class="sym-inline">0050.TW</span></div>
+                        <div class="metric-symbol">最新交易日：2026-12-17</div>
+                    </div>
+                    <span class="trend-tag trend-mix">均線糾結整理</span>
+                </div>
+                <div class="tw-price-row">
+                    <div class="tw-price mono">89.95 <span class="unit">元</span></div>
+                    <div class="metric-change mono tw-up">▲ +3.99% (+3.45)</div>
+                </div>
+                <div class="ma-grid mono">
+                    <div class="ma-item">
+                        <span class="ma-label">MA5 週線</span>
+                        <span class="ma-val">86.93</span>
+                    </div>
+                    <div class="ma-item">
+                        <span class="ma-label">MA20 月線</span>
+                        <span class="ma-val">91.48</span>
+                    </div>
+                    <div class="ma-item">
+                        <span class="ma-label">MA60 季線</span>
+                        <span class="ma-val">101.43</span>
+                    </div>
+                    <div class="ma-item">
+                        <span class="ma-label">14 日 RSI</span>
+                        <span class="ma-val"><span class="rsi-tag rsi-mid">44.9 中性</span></span>
+                    </div>
+                </div>
+            </div>
+            
+      </div>
+    </section>
+
+    <!-- 互動走勢圖 -->
+    <section class="section-block">
+      <div class="section-top">
+        <h2 class="section-heading">近 3 個月互動走勢對照圖</h2>
+        <span class="legend-hint">點擊圖例可顯示／隱藏均線，滑鼠移至曲線上方可檢視精確數值</span>
+      </div>
+      <div class="charts-grid">
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <div class="chart-title">^TWII 台灣加權指數與均線走勢</div>
+              <div class="chart-sub">收盤價搭配 MA5（週線）、MA20（月線）、MA60（季線）</div>
+            </div>
+          </div>
+          <div class="chart-canvas-wrap">
+            <canvas id="twiiMaChart"></canvas>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <div class="chart-title">^TWII 加權指數 vs TSM 台積電 ADR 對照</div>
+              <div class="chart-sub" id="compareSubText">雙軸價格對照：左軸 ^TWII（點）、右軸 TSM（美元）</div>
+            </div>
+            <div class="toggle-group">
+              <button class="toggle-btn active" id="btnDualAxis" onclick="switchCompareMode('dual')">雙軸價格</button>
+              <button class="toggle-btn" id="btnNormPct" onclick="switchCompareMode('pct')">累積漲跌幅 %</button>
+            </div>
+          </div>
+          <div class="chart-canvas-wrap">
+            <canvas id="compareChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 國際與台股新聞列表 -->
+    <section class="section-block">
+      <div class="section-top">
+        <h2 class="section-heading">國際與台股財經新聞情緒掃描（中英文各最新 10 則）</h2>
+        <div class="news-controls">
+          <button class="filter-btn active" data-filter="all" onclick="filterNews('all', this)">全部（20）</button>
+          <button class="filter-btn" data-filter="bull" onclick="filterNews('bull', this)">[利多]（18）</button>
+          <button class="filter-btn" data-filter="bear" onclick="filterNews('bear', this)">[利空]（0）</button>
+          <button class="filter-btn" data-filter="neutral" onclick="filterNews('neutral', this)">[中性]（2）</button>
+        </div>
+      </div>
+
+      <div class="news-grid">
+        <div class="news-column">
+          <div class="news-col-header">
+            <div class="news-col-title">中文財經焦點（Google News 台灣）</div>
+            <span class="date-chip">最新 10 則</span>
+          </div>
+          <div class="news-list">
+            
+                <article class="news-item" data-sentiment="bull">
+                    <div class="news-top">
+                        <span class="news-badge tag-bull">[利多]</span>
+                        <span class="news-meta">TVBS新聞 · <span class="mono">2026-12-17 23:21</span></span>
+                    </div>
+                    <a class="news-link" href="https://news.google.com/rss/articles/CBMiT0FVX3lxTE5VU2Z0dGFqRmYwQ3RmVVFXM0dZbnI4WS1BM2pBbDFsSUhXZ19PNUN4TDFkZFotMUpBZ3lLZ3VsRjU1YTg4R2poRm1scXZmUDQ?oc=5" target="_blank" rel="noopener noreferrer">
+                        快訊／美股4大指數開紅盤！費半飆近5％ 台指期夜盤站回39K
+                    </a>
+                </article>
+                
+
+                <article class="news-item" data-sentiment="bull">
+                    <div class="news-top">
+                        <span class="news-badge tag-bull">[利多]</span>
+                        <span class="news-meta">CMoney投資網誌 · <span class="mono">2026-12-17 22:51</span></span>
+                    </div>
+                    <a class="news-link" href="https://news.google.com/rss/articles/CBMijgFBVV95cUxQWjdsTkhBalUyNDBhVEMzYWpfa2thRkVQN2dUOU1sTlZ5RHRHUXp0c2FUdUdZR19OSDd5ejU4Ty1wXzJyVVRPeUZPU296ZHM2VnFQY3RJb3Qwbk9wZmMta3c0N0lXdXdaWUhNZUhoUjU1RlZ1WjNxZ3liazNZcDBMYUJnU2Z4TW1WWHhkczd3?oc=5" target="_blank" rel="noopener noreferrer">
+                        【22:51 即時新聞】TSMC(台灣積體電路製造 Taiwan Semiconductor Manufacturing) 勁揚5%：德州2奈米擴產利多加上美股費半強彈
+                    </a>
+                </article>
+                
+
+                <article class="news-item" data-sentiment="bull">
+                    <div class="news-top">
+                        <span class="news-badge tag-bull">[利多]</span>
+                        <span class="news-meta">FTNN 新聞網 · <span class="mono">2026-12-17 22:49</span></span>
+                    </div>
+                    <a class="news-link" href="https://news.google.com/rss/articles/CBMiS0FVX3lxTE9xZjNQQVE1Q01ILXFCYlNBRXU3aU5NQ3BHTE5hTXByMExFWXM2UnU5SkxMX0JtX0F2WXpSanlJVzJPUmZFNVE1RVBlSQ?oc=5" target="_blank" rel="noopener noreferrer">
+                        美股早盤／美光財報盤後開獎！美股四指齊揚「費半噴5%」 輝達強彈8%、夜盤同步收復3萬9
+                    </a>
+                </article>
+                
+
+                <article class="news-item" data-sentiment="bull">
+                    <div class="news-top">
+                        <span class="news-badge tag-bull">[利多]</span>
+                        <span class="news-meta">三立新聞 · <span class="mono">2026-12-17 22:45</span></span>
+                    </div>
+                    <a class="news-link" href="https://news.google.com/rss/articles/CBMiS0FVX3lxTE9tMGRxbU9SYXBoRGNCZXBQTU9kbG9PWW8tR1A4QTFJZFlSSjQ4TUxQZVlZMjNlSXJlaTZFb1dBUDJsMVloTHRmcTJqOA?oc=5" target="_blank" rel="noopener noreferrer">
+                        快訊／美股4大開紅盤！費半大漲452點 台指期夜盤站回39Ｋ
+                    </a>
+                </article>
+                
+
+                <article class="news-item" data-sentiment="bull">
+                    <div class="news-top">
+                        <span class="news-badge tag-bull">[利多]</span>
+                        <span class="news-meta">中時新聞網 · <span class="mono">2026-12-17 22:34</span></span>
+                    </div>
+                    <a class="news-link" href="https://news.google.com/rss/articles/CBMibkFVX3lxTE5fLWFUeHQ3alpXRklpS0g0ZW5SQUhPakd1SDYyemNNS2M0MFNBX2dEUVJaY05Vd2pMY1pZaHZfNHBfSl9QU2c1ay1NUUxFVGV1LWNXZTl5SVVJM0NackYwUktHXzZZcjZoeHktWlBB?oc=5" target="_blank" rel="noopener noreferrer">
+                        快訊》台指期夜盤衝上39K 狂飆逾千點 費半勁揚6％
+                    </a>
+                </article>
+                
+
+                <article class="news-item" data-sentiment="bull">
+                    <div class="news-top">
+                        <span class="news-badge tag-bull">[利多]</span>
+                        <span class="news-meta">三立新聞 · <span class="mono">2026-12-17 18:34</span></span>
+                    </div>
+                    <a class="news-link" href="https://news.google.com/rss/articles/CBMiS0FVX3lxTE8weXdna0c1TXpvMFYtSzIzNDdudEl1bFRtQXhTNjJrZW10WEk5M1RXRFoyekhqa0ZWZkFqcGlKNUswRDBTTkM4RWl6WQ?oc=5" target="_blank" rel="noopener noreferrer">
+                        2天狂噴2160點！台股重返38267點 專家喊「今晚保留體力」：3大事連環爆
+                    </a>
+                </article>
+                
+
+                <article class="news-item" data-sentiment="bull">
+                    <div class="news-top">
+                        <span class="news-badge tag-bull">[利多]</span>
+                        <span class="news-meta">口袋證券 · <span class="mono">2026-12-17 17:03</span></span>
+                    </div>
+                    <a class="news-link" href="https://news.google.com/rss/articles/CBMiZkFVX3lxTE5lWUZFQUhQVTJGNkJCTHR6UHh2dHhIUjU5NkFOTkE2bGFpUTZUM0JWMi1qakhsZVJTWHhKTlFsR1FNQWtmb3Jzb3RNLVZqN2FYMXRSZ0dGN1ExYzlod0FVRkdPdE16UQ?oc=5" target="_blank" rel="noopener noreferrer">
+                        【12/17 台股收盤】為什麼大漲 1,400 點？台積電漲 70 元
+                    </a>
+                </article>
+                
+
+                <article class="news-item" data-sentiment="bull">
+                    <div class="news-top">
+                        <span class="news-badge tag-bull">[利多]</span>
+                        <span class="news-meta">Yahoo新聞 · <span class="mono">2026-12-17 16:00</span></span>
+                    </div>
+                    <a class="news-link" href="https://news.google.com/rss/articles/CBMi9gFBVV95cUxNMTRVZzVTVjgzUWRvQ0VSa2VMT3ZaS21mQ1VoSW9pNFE3a1ljcmpTbS1CcjZIMGhnMWtFM3E4Z1FWU29CLVpvcWUyV2p0bmpPaTVXQjVxR1YzbEp0a3plcEs0Yl9KUHoyODFFX2h1RnBydGNPcTllSG1tZVV5dENNdkFETFgzTmkyeXJ0c3NERkhHRGFBZ2MtZzIyc0poa3UyUlp4RnB6c3NmTzRSQ2ZzOGF3QzdkX2hXUE1ScXZ1OUVxc2RiTEpyRFZKTzRkQndLUVJ1V25ZNFJFcUVJaV9TRGRQbmF5eXk2WnFfaXhYWUNBdmIwcXc?oc=5" target="_blank" rel="noopener noreferrer">
+                        台股大漲1400點收38267點 台積電收2090元
+                    </a>
+                </article>
+                
+
+                <article class="news-item" data-sentiment="bull">
+                    <div class="news-top">
+                        <span class="news-badge tag-bull">[利多]</span>
+                        <span class="news-meta">CMoney投資網誌 · <span class="mono">2026-12-17 14:16</span></span>
+                    </div>
+                    <a class="news-link" href="https://news.google.com/rss/articles/CBMifkFVX3lxTE9lTWpwM3BvX1JEZkdTaVJIUkxDYlB3UG9ScmlMb3FqbE5ncGJETlBhc3F4cE4tUFJCNXhMaVJjQXFsQ19qVUM1SF9WX2N6R0ZKM3JTeGV5RlZMa0tBM1czS1dSNGZwSXFnOFlPY1VCVkNsN25CckMxdkdQNnF3dw?oc=5" target="_blank" rel="noopener noreferrer">
+                        【盤後速讀】台股兩日強彈2,160點！AI與記憶體全面反攻
+                    </a>
+                </article>
+                
+
+                <article class="news-item" data-sentiment="neutral">
+                    <div class="news-top">
+                        <span class="news-badge tag-neutral">[中性]</span>
+                        <span class="news-meta">自由財經 · <span class="mono">2026-12-17 13:57</span></span>
+                    </div>
+                    <a class="news-link" href="https://news.google.com/rss/articles/CBMiX0FVX3lxTE84YVJxNVZtWXJIdld0SVplVDljQU1ObU9yTTgtWFVxdjJPWDNWaERleEpsUzRqOFNLV2o1S0RzdVlqRUVrN0ZIVUd0RGVnLWhiVkhYUDgyVTBGT0NjaGVN0gFkQVVfeXFMTzhjSk9lZkhMYU5pR0VhRE8zNkVGRUI2MHZNSG1INk9pMDItMEgtUWZjRVkybzFsTjExeF8wQkJVejRMTWVYOGdTWnZmNVNsNWxwRTdVQ2pzcEZvTDdLeXUxRzRTTA?oc=5" target="_blank" rel="noopener noreferrer">
+                        台股重返3萬8！台積電領1553家同樂 指數收漲1400點
+                    </a>
+                </article>
+                
+          </div>
+        </div>
+
+        <div class="news-column">
+          <div class="news-col-header">
+            <div class="news-col-title">英文國際焦點（Google News 美國）</div>
+            <span class="date-chip">最新 10 則</span>
+          </div>
+          <div class="news-list">
+            
+                <article class="news-item" data-sentiment="bull">
+                    <div class="news-top">
+                        <span class="news-badge tag-bull">[利多]</span>
+                        <span class="news-meta">MarketWatch · <span class="mono">2026-12-18 00:29</span></span>
+                    </div>
+                    <a class="news-link" href="https://news.google.com/rss/articles/CBMirwFBVV95cUxNbl9sakp0OWdYZHZWNDlCTjY1azJHQ1Iwa1kwSzM3a3VTRlZhejFGTnlVWU5PeFhDNnZRNlM2Um9wS0p4ODdpSVFNZW0zTVJfZmpNRC1yRzA0bTZWMmcteFJxSGZRMFFqQUxZaFI1LW5kQVRfRmRLRkF1azdHSE9XWHY1S3JBcmRjOGtKNEdqTVZoV0dMRHlpWVBEZVRxcllCZUlHOXowVll6RnVVc2Nr?oc=5" target="_blank" rel="noopener noreferrer">
+                        Stock Market Today: Dow, S&amp;P 500 and Nasdaq rally, extending gains on tech-led rebound; Lutnick is testifying over Nvidia scandal; Micron results on tap — live updates
+                    </a>
+                </article>
+                
+
+                <article class="news-item" data-sentiment="bull">
+                    <div class="news-top">
+                        <span class="news-badge tag-bull">[利多]</span>
+                        <span class="news-meta">Bloomberg · <span class="mono">2026-12-17 23:25</span></span>
+                    </div>
+                    <a class="news-link" href="https://news.google.com/rss/articles/CBMiswFBVV95cUxQZklXeUI0OXFyNHNsTGVEWUV6MThNbFR0QUIyTHZmaDdtZWJvUUFUaTl0U1BSVUViMUJoWGZCZkg4RW1yZGZCSXpvVDNEbF9iUjBGR3NZdnVnR2RrZURDTThiUzg1VHUta1lmTzFHUDgwZmJLcEdyQ2VMbW9fQ2J3cnl5eFJxUHUxNkN5SEp6ZlJvQUJzNDZPTVFiMHpPSUMwcmhsdnhsdzd1bVM3U2pRWUJnbw?oc=5" target="_blank" rel="noopener noreferrer">
+                        Tech Buoys US Stocks While Oil Rally Hits Bonds: Markets Wrap
+                    </a>
+                </article>
+                
+
+                <article class="news-item" data-sentiment="bull">
+                    <div class="news-top">
+                        <span class="news-badge tag-bull">[利多]</span>
+                        <span class="news-meta">The Sunday Guardian · <span class="mono">2026-12-17 21:46</span></span>
+                    </div>
+                    <a class="news-link" href="https://news.google.com/rss/articles/CBMihgJBVV95cUxNNDhmZ1Z4OVZyMFlmelhuVzdaM1E3LUdCZ3BOQXQ0NllSdGpCblBPWVQxWFJGVGR5M0lkanA2QzBBVVhlWWJobnh1OWZCem40SmhJTjVjV3loQlVQdl90NGhJZUdPUUwtSkluR3J6TVlVSlpQa2l0b1RtT0FmVFZMMjdjbnUyXzB4eHFQZUJuRGV6M1JseDJUQ0MxUUFzTThBMHZBamdWRXBsN3NhUHg0eFZPenB4b1piZXQzdUd5WTJYYXIzVUphVS0xaFBYd0dYa2NYTkk3MXJsRTZQYnI2U3dRZ0p3NHFPQkVCVjFCMWNPcnBwU3RvcEEwSmMwcTVUWWExNmxR0gGLAkFVX3lxTFBFVm0zNXhBVWV6T3lEMHlHOThmaU1BMWlhSEExTC1ZRmxjMDBxazd4M1pRd3MzSE9lU2V3Zk5ZUUQzV2d4ekdrd3FFcms4MkVaQXRGcHRaajhsanhxWlJqbEU0ZndWbWhPWDRYZmYxbUFwTVhCaF9vS2ZpMUhOb0dMTTlkX0RiVHBKSi1Qa3I5UUR4aXdYaUd6YU9SQmVZNWFBdkQwTm5ldTRHQXhTYURUdENidE9mX0ZUVVBOSFl6eDA0TnFndDQ4Tl82aHlqVVY0WEprMDRDTkY3a0FRU0V5RVFrNzdTYkRqeU1weVhaTUxJWmZjcUtXRHdkM1hLZzRPMGRuaHJsQTRRaw?oc=5" target="_blank" rel="noopener noreferrer">
+                        US Stock Market Today: Dow, S&amp;P 500 &amp; Nasdaq Futures Rally Up To 1.76% as Nvidia, AMD &amp; Chip Stocks Jump; Check What Investors Should Know
+                    </a>
+                </article>
+                
+
+                <article class="news-item" data-sentiment="neutral">
+                    <div class="news-top">
+                        <span class="news-badge tag-neutral">[中性]</span>
+                        <span class="news-meta">Yahoo Finance · <span class="mono">2026-12-17 20:32</span></span>
+                    </div>
+                    <a class="news-link" href="https://news.google.com/rss/articles/CBMiqAFBVV95cUxPd3Y3NFVodUJ4Q2dLOExiN2J2d2lPcThEQ0M2MmxkeGtTUWh6dWF4NkgxNklpSmpYcV96MUNQWXRSQUZoNFFSTlRPOUNQdnhGSWF0RkRGWllOdW5DWm5fWkNsazdYbURMNDM2b0NMa2hTMVlqZGhuOE5YNUVqZmRDdDNObGpTVWowM014czRDSTRxblJWdjhHSTdMRmU0MFZaeUVUZDlvczg?oc=5" target="_blank" rel="noopener noreferrer">
+                        Semiconductor Stocks Could Keep ‘Bouncing,’ But 2028 Visibility Limited, Says Wells Fargo — NVDA, INTC, SNDK Targets Cut
+                    </a>
+                </article>
+                
+
+                <article class="news-item" data-sentiment="bull">
+                    <div class="news-top">
+                        <span class="news-badge tag-bull">[利多]</span>
+                        <span class="news-meta">Invezz · <span class="mono">2026-12-17 19:45</span></span>
+                    </div>
+                    <a class="news-link" href="https://news.google.com/rss/articles/CBMisgFBVV95cUxPTjktdWhLejlnZ3JvRjFndEs1OGlpS1MzTS01d0JhdkVmS0MwVEl0TFRCZ3FINnpvY2NhMmRvdXdsWXNfOXlZMVBNRTlYUWNVaGFQN0dVQUlzbWtvNnVmTFZSZ0I3emNqSk9YTWI5NUtFOHlHQUhoRm5MN182TXdmTjhQX1J5dklJTjM2NWdBazctb1hiTFRORkc3U0dWcGFlVWxMbER2cXNia0ZuWjFSbWl3?oc=5" target="_blank" rel="noopener noreferrer">
+                        Nasdaq 100 futures jump 460 points: 5 things to know before Wall Street opens
+                    </a>
+                </article>
+                
+
+                <article class="news-item" data-sentiment="bull">
+                    <div class="news-top">
+                        <span class="news-badge tag-bull">[利多]</span>
+                        <span class="news-meta">CNBC · <span class="mono">2026-12-17 19:30</span></span>
+                    </div>
+                    <a class="news-link" href="https://news.google.com/rss/articles/CBMihwFBVV95cUxPUmxjQWNDazBJSEhvVVRXbTBueHM2WVV5b2M4V0lubzcxTUFJc010b0VMbTZ4c0tpQTFHNWctd2NwRWxaQm9SejhZTl9MZlgwV0dkYWxuZndMb2M4Vzg4MDlPdW9udnpCUEY3dmJ0VVRKTUNFeUVGTC13OV8xVXM5dnc4RS1seDjSAYwBQVVfeXFMTXdNNDU5MTJLTWZYX19RTGMxek5RVmlKM1JJQUlWQWtnc2I2NXdlVVE2SE9DMnZlRDJ5QXludkhiaUQxR0xVOWw5dzJCQTBOSzVkcFJKQ19aVlBxMEluRjRvREktUXdMdHlnOXM0cXlXUktOUmtwYzhaTHh5N3c1ZGo2d005bjktR2VHZE4?oc=5" target="_blank" rel="noopener noreferrer">
+                        Chip stocks rally ahead of Lutnick&#x27;s Nvidia grilling
+                    </a>
+                </article>
+                
+
+                <article class="news-item" data-sentiment="bull">
+                    <div class="news-top">
+                        <span class="news-badge tag-bull">[利多]</span>
+                        <span class="news-meta">Reuters · <span class="mono">2026-12-17 08:14</span></span>
+                    </div>
+                    <a class="news-link" href="https://news.google.com/rss/articles/CBMimAFBVV95cUxObWJZSE1KUmZuVF9nclFsaDZkZHFESThiVjg5VXBseHIyVmVSTlFUd1ZSRHZ1V0RZaTYzRzFyYldxMEJiX1NjZE9RRXk3SFY3YmE4MUwtSGZfdVk5TmYxaG1qQ0VFNEJ4Y3FjMDlNNnRGNExFT1pFQWRqYkR1dGJZVVBMUl9ja3NyOVBvTy1IYVUzdVlFLVd0aA?oc=5" target="_blank" rel="noopener noreferrer">
+                        US stocks rally, powered by tech shares
+                    </a>
+                </article>
+                
+
+                <article class="news-item" data-sentiment="bull">
+                    <div class="news-top">
+                        <span class="news-badge tag-bull">[利多]</span>
+                        <span class="news-meta">Invezz · <span class="mono">2026-12-17 05:55</span></span>
+                    </div>
+                    <a class="news-link" href="https://news.google.com/rss/articles/CBMitwFBVV95cUxPc1JyVTczYlI2aTFoQV96RWpXcDNMa1Y1YUM4WFFyclIyNzRrRzVDQXRUcGplSmZhSmFhU2paRDBFQ2dlRENaYnpiUTV0ejFwSHpZRktPQVN3R19tNFF2WWRlM1R0ckFXcTFtYlhKMDRJRnowVk1UYU1wZkx1bUtNWXFmWjVJZWVndHNhNU9aOHNVVWxJQmxzUHhrWDdrNGhEamlQNzFibGVuZ1ZjbVMzTEdFRjRDUTA?oc=5" target="_blank" rel="noopener noreferrer">
+                        Nasdaq closes 1.4% higher as chipmakers rally, Micron jumps on Apple deal
+                    </a>
+                </article>
+                
+
+                <article class="news-item" data-sentiment="bull">
+                    <div class="news-top">
+                        <span class="news-badge tag-bull">[利多]</span>
+                        <span class="news-meta">The Economic Times · <span class="mono">2026-12-17 05:19</span></span>
+                    </div>
+                    <a class="news-link" href="https://news.google.com/rss/articles/CBMi4AFBVV95cUxQdDYyY3NaeUlRLXZoMnNiWm1ER2NjQ0pwSmVXVGdOT0ZoajBVald2Y2M3bS0tWkN5MXJWZDhlSGxpOFF3QzVZMnpZUGJ5M2N5VTVuN09DWGxid3pqbWhYWDIyLXRpTDFleTdRTlFjM04wSDhLQS1XbzBuNkxLZ1k4ZUd5VEpua2UyZjctUUlwNmRaS1gtZHVDLUNUZGNuUDJsRWpncU04aXZwd3Z3YngzR2M5aHE5TXVtVjBaQjE4UG8tMHRDWXNLRzZHdW01bHdTR3Q2ZlNkdGFCQjRyaVhXY9IB5gFBVV95cUxOdjNoVkd5X3RfelBfb05qeDNHdzlZZmRJQTdFZlM0OXRnSHhzS1kzRkJ5bXU1Mkl0VjJKeHY1eGl6OGNXM3N4eVVQQ2VMQnhHMWgxeUo2QkFUb2lKcF94OWhhTzZuX3RjRUJrU1VqUWtnbUNrSFZtZGNBTnJ3MjBOTnFRZW9hUWFCTGl2ZzFVd05oaWtFUGN4SmV6dGg0dnBlaDR5TEJkQUJQcFBKQkdCSDF5cjFxWVk0SDhTcTZvNldQOENoQXVNcUViYlNsOC1vME9mQ2tnNjhFcFZwZVNPS255TmZMQQ?oc=5" target="_blank" rel="noopener noreferrer">
+                        Nasdaq, S&amp;P surge 1% as semiconductor stocks lift US markets
+                    </a>
+                </article>
+                
+
+                <article class="news-item" data-sentiment="bull">
+                    <div class="news-top">
+                        <span class="news-badge tag-bull">[利多]</span>
+                        <span class="news-meta">Long Island Business News · <span class="mono">2026-12-17 04:18</span></span>
+                    </div>
+                    <a class="news-link" href="https://news.google.com/rss/articles/CBMijwFBVV95cUxOOE11cHlPRkRZcE5YemdLT1JiSG55RjJBVEltYTBsOV9fSGx6bjVjb0loQTliY1FVYUVFQVR2SXVaTHRDNy1oMTJOTWhyTlZYeGdDNnpUVU0ybFBFTHZ5cEJsY3ZneE1aeHhGclRpS0k3cUdYQ0lveE4xcGJtT3lOX24wbWNNcmY5WW0zclRNUQ?oc=5" target="_blank" rel="noopener noreferrer">
+                        US stocks jump, powered by tech shares
+                    </a>
+                </article>
+                
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      資料來源：Yahoo Finance（yfinance）與 Google News RSS｜本儀表板僅供盤前量化與情緒研究參考，不構成任何投資建議。
+    </footer>
+  </div>
+
+  <script>
+    const CHART_DATA = {"twii_dates": ["2026-09-16", "2026-09-17", "2026-09-18", "2026-09-21", "2026-09-22", "2026-09-23", "2026-09-24", "2026-09-29", "2026-09-30", "2026-10-01", "2026-10-02", "2026-10-05", "2026-10-06", "2026-10-07", "2026-10-08", "2026-10-12", "2026-10-13", "2026-10-14", "2026-10-15", "2026-10-16", "2026-10-19", "2026-10-20", "2026-10-21", "2026-10-22", "2026-10-27", "2026-10-28", "2026-10-29", "2026-10-30", "2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-06", "2026-11-09", "2026-11-10", "2026-11-11", "2026-11-12", "2026-11-13", "2026-11-16", "2026-11-17", "2026-11-18", "2026-11-19", "2026-11-20", "2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17"], "twii_close": [45848.9, 46288.0, 47180.75, 47718.84, 47800.17, 48157.29, 48024.6, 47631.96, 47940.13, 48353.49, 48475.74, 49712.04, 49822.55, 49806.37, 49313.44, 49301.96, 48341.31, 48625.83, 46969.87, 47111.26, 46822.08, 46292.93, 46887.77, 46041.43, 46096.23, 47035.58, 46368.33, 45211.83, 44920.14, 43307.54, 42948.91, 41574.72, 39701.64, 41661.7, 42711.92, 44257.15, 43091.87, 43675.12, 41040.08, 40092.11, 40194.91, 38426.89, 36033.29, 36811.89, 40122.35, 38195.43, 39151.81, 39308.08, 41119.55, 41540.04, 41252.01, 42043.09, 40963.46, 38886.28, 38976.81, 38633.29, 38880.12, 36814.39, 37028.17, 36102.06, 36866.52, 38267.23], "twii_ma5": [46069.65, 45939.15, 46138.33, 46509.6, 46967.33, 47429.01, 47776.33, 47866.57, 47910.83, 48021.49, 48085.18, 48422.67, 48860.79, 49234.04, 49426.03, 49591.27, 49317.13, 49077.78, 48510.48, 48070.05, 47574.07, 47164.39, 46816.78, 46631.09, 46428.09, 46470.79, 46485.87, 46150.68, 45926.42, 45368.68, 44551.35, 43592.63, 42490.59, 41838.9, 41719.78, 41981.43, 42284.86, 43079.55, 42955.23, 42431.27, 41618.82, 40685.82, 39157.46, 38311.82, 38317.87, 37917.97, 38062.95, 38717.91, 39579.44, 39862.98, 40474.3, 41052.55, 41383.63, 40936.98, 40424.33, 39900.59, 39267.99, 38438.18, 38066.56, 37491.61, 37138.25, 37015.67], "twii_ma20": [46092.17, 46159.89, 46257.71, 46405.53, 46537.07, 46653.3, 46755.77, 46820.8, 46911.38, 46981.62, 47097.17, 47289.89, 47453.46, 47577.47, 47687.85, 47793.78, 47863.82, 47985.87, 48041.24, 48121.22, 48169.88, 48170.13, 48155.48, 48071.61, 47986.41, 47930.33, 47847.51, 47726.51, 47575.51, 47323.21, 47046.87, 46640.0, 46133.96, 45726.72, 45396.65, 45144.41, 44881.94, 44634.4, 44337.91, 43986.95, 43655.6, 43262.29, 42719.57, 42258.09, 41959.4, 41517.39, 41156.56, 40861.38, 40671.35, 40582.97, 40498.13, 40521.55, 40584.64, 40445.87, 40259.11, 39977.92, 39767.33, 39424.29, 39223.7, 39024.2, 38857.78, 38849.79], "twii_ma60": [45152.75, 45156.82, 45172.25, 45224.7, 45271.37, 45305.23, 45321.99, 45336.78, 45356.11, 45386.06, 45436.0, 45502.3, 45576.76, 45650.53, 45726.78, 45787.96, 45833.23, 45932.47, 46007.81, 46055.78, 46089.05, 46113.09, 46166.97, 46207.09, 46281.97, 46398.58, 46505.83, 46540.7, 46566.26, 46565.37, 46537.66, 46490.63, 46415.23, 46360.77, 46320.63, 46299.61, 46250.79, 46215.19, 46134.9, 46047.96, 45972.55, 45864.1, 45710.92, 45578.41, 45494.29, 45367.01, 45253.28, 45136.23, 45052.75, 44962.6, 44880.72, 44817.15, 44724.02, 44583.35, 44447.87, 44305.37, 44171.03, 44014.85, 43867.62, 43710.79, 43561.09, 43427.41], "compare_dates": ["2026-09-16", "2026-09-17", "2026-09-18", "2026-09-21", "2026-09-22", "2026-09-23", "2026-09-24", "2026-09-25", "2026-09-28", "2026-09-29", "2026-09-30", "2026-10-01", "2026-10-02", "2026-10-05", "2026-10-06", "2026-10-07", "2026-10-08", "2026-10-09", "2026-10-12", "2026-10-13", "2026-10-14", "2026-10-15", "2026-10-16", "2026-10-19", "2026-10-20", "2026-10-21", "2026-10-22", "2026-10-23", "2026-10-26", "2026-10-27", "2026-10-28", "2026-10-29", "2026-10-30", "2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-06", "2026-11-09", "2026-11-10", "2026-11-11", "2026-11-12", "2026-11-13", "2026-11-16", "2026-11-17", "2026-11-18", "2026-11-19", "2026-11-20", "2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17"], "compare_twii_close": [45848.9, 46288.0, 47180.75, 47718.84, 47800.17, 48157.29, 48024.6, null, null, 47631.96, 47940.13, 48353.49, 48475.74, 49712.04, 49822.55, 49806.37, 49313.44, null, 49301.96, 48341.31, 48625.83, 46969.87, 47111.26, 46822.08, 46292.93, 46887.77, 46041.43, null, null, 46096.23, 47035.58, 46368.33, 45211.83, 44920.14, 43307.54, 42948.91, 41574.72, 39701.64, 41661.7, 42711.92, 44257.15, 43091.87, 43675.12, 41040.08, 40092.11, 40194.91, 38426.89, 36033.29, 36811.89, 40122.35, 38195.43, 39151.81, 39308.08, 41119.55, 41540.04, 41252.01, 42043.09, 40963.46, 38886.28, 38976.81, 38633.29, 38880.12, 36814.39, 37028.17, 36102.06, 36866.52, 38267.23], "compare_tsm_close": [417.72, 430.26, 434.67, 445.14, 452.0, 446.57, 451.15, 450.61, 452.88, 456.94, 456.19, 459.2, 472.78, 485.8, 482.3, 472.2, 457.99, 453.31, 444.35, 445.12, 430.0, 422.25, 412.61, 420.22, 425.08, 431.89, 412.35, 418.51, 424.37, 436.87, 439.51, 431.81, 406.13, 398.63, 404.8, 395.75, 353.1, 375.44, 388.62, 396.48, 413.35, 405.49, 398.73, 373.45, 359.69, 362.62, 352.09, 318.71, 363.6, 349.2, 342.34, null, 353.34, 365.37, 378.32, 370.61, 376.05, 358.41, 340.8, 337.64, 341.43, 324.26, 330.97, 323.2, 317.41, 333.4, 353.23], "compare_twii_pct": [0.0, 0.96, 2.9, 4.08, 4.26, 5.03, 4.75, null, null, 3.89, 4.56, 5.46, 5.73, 8.43, 8.67, 8.63, 7.56, null, 7.53, 5.44, 6.06, 2.44, 2.75, 2.12, 0.97, 2.27, 0.42, null, null, 0.54, 2.59, 1.13, -1.39, -2.03, -5.54, -6.33, -9.32, -13.41, -9.13, -6.84, -3.47, -6.01, -4.74, -10.49, -12.56, -12.33, -16.19, -21.41, -19.71, -12.49, -16.69, -14.61, -14.27, -10.32, -9.4, -10.03, -8.3, -10.66, -15.19, -14.99, -15.74, -15.2, -19.7, -19.24, -21.26, -19.59, -16.54], "compare_tsm_pct": [0.0, 3.0, 4.06, 6.56, 8.21, 6.91, 8.0, 7.87, 8.42, 9.39, 9.21, 9.93, 13.18, 16.3, 15.46, 13.04, 9.64, 8.52, 6.38, 6.56, 2.94, 1.08, -1.22, 0.6, 1.76, 3.39, -1.29, 0.19, 1.59, 4.58, 5.22, 3.37, -2.77, -4.57, -3.09, -5.26, -15.47, -10.12, -6.97, -5.08, -1.05, -2.93, -4.55, -10.6, -13.89, -13.19, -15.71, -23.7, -12.96, -16.4, -18.05, null, -15.41, -12.53, -9.43, -11.28, -9.98, -14.2, -18.41, -19.17, -18.26, -22.37, -20.77, -22.63, -24.01, -20.19, -15.44]};
+
+    Chart.defaults.color = '#94a3b8';
+    Chart.defaults.borderColor = 'rgba(34, 50, 79, 0.7)';
+    Chart.defaults.font.family = '"Noto Sans TC", "JetBrains Mono", sans-serif';
+
+    // 圖表 1：^TWII 加權指數 + MA5 / MA20 / MA60
+    const twiiCtx = document.getElementById('twiiMaChart').getContext('2d');
+    new Chart(twiiCtx, {
+      type: 'line',
+      data: {
+        labels: CHART_DATA.twii_dates,
+        datasets: [
+          {
+            label: '^TWII 收盤價',
+            data: CHART_DATA.twii_close,
+            borderColor: '#38bdf8',
+            backgroundColor: 'rgba(56, 189, 248, 0.12)',
+            borderWidth: 2.4,
+            pointRadius: 0,
+            pointHoverRadius: 5,
+            fill: true,
+            tension: 0.15,
+            spanGaps: true
+          },
+          {
+            label: 'MA5 週線',
+            data: CHART_DATA.twii_ma5,
+            borderColor: '#facc15',
+            borderWidth: 1.5,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            tension: 0.15,
+            spanGaps: true
+          },
+          {
+            label: 'MA20 月線',
+            data: CHART_DATA.twii_ma20,
+            borderColor: '#fb7185',
+            borderWidth: 1.6,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            tension: 0.15,
+            spanGaps: true
+          },
+          {
+            label: 'MA60 季線',
+            data: CHART_DATA.twii_ma60,
+            borderColor: '#a78bfa',
+            borderWidth: 1.8,
+            borderDash: [5, 4],
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            tension: 0.15,
+            spanGaps: true
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: {
+            position: 'top',
+            labels: { boxWidth: 14, usePointStyle: true, padding: 14 }
+          },
+          tooltip: {
+            backgroundColor: 'rgba(7, 13, 25, 0.95)',
+            borderColor: '#334e7c',
+            borderWidth: 1,
+            padding: 10,
+            callbacks: {
+              label: (ctx) => {
+                const v = ctx.parsed.y;
+                return v == null ? ctx.dataset.label + ': N/A' : `${ctx.dataset.label}: ${v.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            ticks: { maxTicksLimit: 8 },
+            grid: { display: false }
+          },
+          y: {
+            position: 'right',
+            ticks: {
+              callback: (v) => v.toLocaleString('en-US')
+            }
+          }
+        }
+      }
+    });
+
+    // 圖表 2：^TWII vs TSM 對照圖（支援雙軸價格 / 累積漲跌幅切換）
+    const cmpCtx = document.getElementById('compareChart').getContext('2d');
+    let compareChart = null;
+
+    function renderCompareChart(mode) {
+      if (compareChart) {
+        compareChart.destroy();
+      }
+      const isDual = mode === 'dual';
+      document.getElementById('compareSubText').textContent = isDual
+        ? '雙軸價格對照：左軸 ^TWII（點）、右軸 TSM（美元）'
+        : '標準化對照：以近 3 個月起始日為 0% 基準之累積漲跌幅（%）';
+
+      compareChart = new Chart(cmpCtx, {
+        type: 'line',
+        data: {
+          labels: CHART_DATA.compare_dates,
+          datasets: [
+            {
+              label: isDual ? '^TWII 台灣加權指數 (左軸)' : '^TWII 累積漲跌幅 (%)',
+              data: isDual ? CHART_DATA.compare_twii_close : CHART_DATA.compare_twii_pct,
+              borderColor: '#38bdf8',
+              backgroundColor: 'rgba(56, 189, 248, 0.08)',
+              borderWidth: 2.2,
+              pointRadius: 0,
+              pointHoverRadius: 5,
+              tension: 0.15,
+              spanGaps: true,
+              yAxisID: 'y'
+            },
+            {
+              label: isDual ? 'TSM 台積電 ADR (右軸 USD)' : 'TSM 台積電 ADR 累積漲跌幅 (%)',
+              data: isDual ? CHART_DATA.compare_tsm_close : CHART_DATA.compare_tsm_pct,
+              borderColor: '#f59e0b',
+              backgroundColor: 'rgba(245, 158, 11, 0.08)',
+              borderWidth: 2.2,
+              pointRadius: 0,
+              pointHoverRadius: 5,
+              tension: 0.15,
+              spanGaps: true,
+              yAxisID: isDual ? 'y1' : 'y'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              position: 'top',
+              labels: { boxWidth: 14, usePointStyle: true, padding: 14 }
+            },
+            tooltip: {
+              backgroundColor: 'rgba(7, 13, 25, 0.95)',
+              borderColor: '#334e7c',
+              borderWidth: 1,
+              padding: 10,
+              callbacks: {
+                label: (ctx) => {
+                  const v = ctx.parsed.y;
+                  if (v == null) return `${ctx.dataset.label}: 休市`;
+                  if (!isDual) {
+                    const sign = v > 0 ? '+' : '';
+                    return `${ctx.dataset.label}: ${sign}${v.toFixed(2)}%`;
+                  }
+                  return `${ctx.dataset.label}: ${v.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              ticks: { maxTicksLimit: 8 },
+              grid: { display: false }
+            },
+            y: {
+              type: 'linear',
+              position: 'left',
+              ticks: {
+                callback: (v) => isDual ? v.toLocaleString('en-US') : `${v > 0 ? '+' : ''}${v}%`
+              }
+            },
+            y1: isDual ? {
+              type: 'linear',
+              position: 'right',
+              grid: { drawOnChartArea: false },
+              ticks: {
+                color: '#f59e0b',
+                callback: (v) => '$' + v.toFixed(0)
+              }
+            } : { display: false }
+          }
+        }
+      });
+    }
+
+    function switchCompareMode(mode) {
+      document.getElementById('btnDualAxis').classList.toggle('active', mode === 'dual');
+      document.getElementById('btnNormPct').classList.toggle('active', mode === 'pct');
+      renderCompareChart(mode);
+    }
+
+    renderCompareChart('dual');
+
+    // 新聞多空篩選互動
+    function filterNews(sentiment, btnEl) {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+      document.querySelectorAll('.news-item').forEach(item => {
+        const match = sentiment === 'all' || item.dataset.sentiment === sentiment;
+        item.classList.toggle('hidden', !match);
+      });
+    }
+  </script>
+</body>
+</html>
