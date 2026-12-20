@@ -2,7 +2,7 @@ name: 每日台股盤前儀表板與持股雷達自動更新
 
 on:
   schedule:
-    # 每天（含週六日）台灣時間 07:47 (UTC 23:47，避開整點尖峰延遲，假日同步追蹤地緣與財經新聞)
+    # 每天（含週六日）台灣時間 07:47 (UTC 23:47，08:30 前鎖定當日盤前快照)
     - cron: '47 23 * * *'
   workflow_dispatch:
 
@@ -26,20 +26,20 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: 執行盤前多空推演與持股低檔買點雷達
+      - name: 執行盤前多空推演 (v2.0) 與持股低檔買點雷達
         run: |
           python build_tw_outlook.py
           python build_holdings_radar.py
           cp tw_premarket_dashboard.html index.html
 
-      - name: 提交並推送最新儀表板與歷史建冊
+      - name: 提交並推送最新儀表板與盤前歷史鎖定紀錄
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add tw_premarket_dashboard.html index.html holdings_radar.html outlook_history.json outlook_history.csv holdings_radar_history.csv
+          git add tw_premarket_dashboard.html index.html holdings_radar.html holdings_radar_history.csv history/
           if git diff --staged --quiet; then
             echo "無變更，略過提交"
           else
-            git commit -m "自動更新台股盤前儀表板、持股雷達與歷史建冊"
+            git commit -m "自動更新台股盤前儀表板 v2.0、持股雷達與歷史鎖定快照"
             git push
           fi
