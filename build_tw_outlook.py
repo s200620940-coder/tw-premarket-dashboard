@@ -189,8 +189,9 @@ EN_BEAR_KEYWORDS = {
     "conflict": 1.5, "tensions": 1.4, "crisis": 1.6, "oil surge": 1.8,
 }
 
-HIGH_RISK_GEO_ZH = ("開戰", "空襲", "飛彈", "導彈", "軍演", "圍台", "台海危機", "封鎖", "開火", "交火", "荷姆茲", "晶片禁令")
-HIGH_RISK_GEO_EN = ("airstrike", "airstrikes", "missile", "missiles", "invasion", "blockade", "military drill", "export controls", "retaliation")
+HIGH_RISK_GEO_ZH = ("開戰", "空襲", "飛彈", "導彈", "軍演", "圍台", "台海危機", "封鎖", "開火", "交火", "荷莫茲海峽", "荷姆茲", "晶片管制", "半導體出口管制", "對台關稅", "美中貿易戰", "核威脅", "中東衝突", "俄烏戰爭")
+HIGH_RISK_GEO_EN = ("airstrike", "airstrikes", "missile", "missiles", "invasion", "blockade", "military drill", "chip export ban", "semiconductor restriction", "tariff on china", "tariff on taiwan", "middle east conflict", "ukraine war", "hormuz", "taiwan strait")
+EN_CAUTION_TURNS = ("problem", "risk", "weighs on", "falls", "warns", "despite", "but", "selloff", "tumbles", "warning", "slump", "pressure")
 
 
 def clamp(val: float, low: float, high: float) -> float:
@@ -455,6 +456,15 @@ def score_news_title(title: str, lang: str) -> dict:
                 bear_s += w
         high_geo = [kw for kw in HIGH_RISK_GEO_EN if re.search(r"\b" + re.escape(kw) + r"\b", lt)]
 
+        # V2.1 修正：英文標題同時出現正面詞與風險／轉折詞時，降級為 [中性] 或依風險詞數量扣分
+        caution_hits = [cw for cw in EN_CAUTION_TURNS if re.search(r"\b" + re.escape(cw) + r"\b", lt)]
+        if bull_s > 0 and caution_hits:
+            if len(caution_hits) == 1 and bull_s >= bear_s:
+                return {"label": "中性", "net_score": 0.0, "high_geo_hits": high_geo}
+            bear_s += len(caution_hits) * 1.2
+            if bull_s - bear_s > 0:
+                return {"label": "中性", "net_score": 0.0, "high_geo_hits": high_geo}
+
     net = round(bull_s - bear_s, 2)
     label = "利多" if net > 0.2 else ("利空" if net < -0.2 else "中性")
     return {"label": label, "net_score": net, "high_geo_hits": high_geo}
@@ -617,18 +627,20 @@ def compute_tw_four_dim_model(
     else:
         tech_pts -= 5.0
 
-    # 計算距離上方 MA20 / MA60 空間 % 與「開高遇壓」警示
+    # V2.1：用預期開盤區間上緣檢查是否涵蓋或逼近上方 0.8% 以內的 MA20（月線）或 MA60（季線）
     dist_ma20 = round(((twii["ma20"] / tw_c) - 1.0) * 100.0, 2) if twii.get("ma20") else None
     dist_ma60 = round(((twii["ma60"] / tw_c) - 1.0) * 100.0, 2) if twii.get("ma60") else None
-    est_open_pts = tw_c * (1.0 + est_gap_mid / 100.0)
+    est_open_high = tw_c * (1.0 + gap_high / 100.0)
+    pressure_hits = []
+    if twii.get("ma20") and twii["ma20"] > tw_c and est_open_high >= twii["ma20"] * 0.992:
+        pressure_hits.append(f"月線（{twii['ma20']:,.0f} 點）")
+    if twii.get("ma60") and twii["ma60"] > tw_c and est_open_high >= twii["ma60"] * 0.992:
+        pressure_hits.append(f"季線（{twii['ma60']:,.0f} 點）")
+
     pressure_warning = ""
-    if est_gap_mid > 0.3:
-        if twii.get("ma20") and twii.get("ma20_slope", 0) < 0 and tw_c < twii["ma20"] and est_open_pts >= twii["ma20"] * 0.992:
-            pressure_warning = f"開高遇壓／慎防追高：預期開盤逼近下彎月線（MA20 {twii['ma20']:,.0f}）"
-            tech_pts -= 12.0
-        elif twii.get("ma60") and twii.get("ma60_slope", 0) < 0 and tw_c < twii["ma60"] and est_open_pts >= twii["ma60"] * 0.992:
-            pressure_warning = f"開高遇壓／慎防追高：預期開盤逼近下彎季線（MA60 {twii['ma60']:,.0f}）"
-            tech_pts -= 12.0
+    if pressure_hits:
+        pressure_warning = f"預期開盤位置逼近{'與'.join(pressure_hits)}反壓，慎防開高遇壓。"
+        tech_pts -= 10.0
 
     technical_score = round(clamp(tech_pts, 0.0, 100.0), 1)
 
@@ -636,13 +648,13 @@ def compute_tw_four_dim_model(
     fin_news = zh_news + en_news
     news_score = calc_news_score(fin_news)
 
-    # 獨立地緣政治風險燈號
+    # V2.1：只有出現實質軍事衝突、出口管制或重大對台/對中貿易制裁時才亮高風險；一般總經/貿易摩擦最多中度警戒
     geo_bear = sum(1 for n in geo_news if n["label"] == "利空")
     geo_high = [n for n in geo_news if n["high_geo_hits"]]
-    if len(geo_high) >= 2 or geo_bear >= 6:
+    if len(geo_high) >= 2:
         geo_level_key, geo_level_label = "high", "高風險（地緣衝突警戒）"
-    elif len(geo_high) >= 1 or geo_bear >= 3:
-        geo_level_key, geo_level_label = "medium", "中度警戒（留意地緣變數）"
+    elif len(geo_high) >= 1 or geo_bear >= 2:
+        geo_level_key, geo_level_label = "medium", "中度警戒（留意波動）"
     else:
         geo_level_key, geo_level_label = "low", "低風險（相對平穩）"
 
