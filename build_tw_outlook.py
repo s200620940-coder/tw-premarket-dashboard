@@ -53,6 +53,9 @@ HISTORY_DIR = os.path.join(BASE_DIR, "history")
 OUTPUT_HTML = os.path.join(BASE_DIR, "tw_premarket_dashboard.html")
 EVENTS_JSON = os.path.join(BASE_DIR, "events_calendar.json")
 TW_TZ = timezone(timedelta(hours=8))
+MODEL_VERSION = "V2.4"
+PARAM_VERSION = "V2.4-20261221"
+FORWARD_START_DATE = "2026-12-22"
 
 with open(CONFIG_PATH, "r", encoding="utf-8") as _f:
     CFG = json.load(_f)
@@ -148,7 +151,9 @@ HIGH_IMPACT_ZH = ("管制", "制裁", "關稅", "財報", "聯準會", "升息",
 HIGH_IMPACT_EN = ("export ban", "restriction", "tariff", "tariffs", "earnings", "fed", "cpi", "sanctions")
 
 # P1-3：7 條台股傳導路徑字典與明確排除詞（如純加密貨幣制裁、航空機隊等）
-GEO_EXCLUDE_TERMS = ("kucoin", "binance", "crypto", "cryptocurrency", "bitcoin", "boeing", "airline", "panda", "熊貓", "加密貨幣", "虛擬貨幣")
+GEO_EXCLUDE_TERMS = ("庫幣", "kucoin", "binance", "hyperliquid", "crypto", "cryptocurrency", "bitcoin", "boeing", "airline", "panda", "熊貓", "加密貨幣", "虛擬貨幣")
+POLITICAL_OPINION_TERMS = ("interview", "calls for peace", "opinion", "prediction", "think tank", "editorial", "commentary", "訪談", "呼籲", "智庫", "評論", "專欄")
+OFFICIAL_POLICY_TERMS = ("senate", "congress", "white house", "commerce department", "bis", "treasury", "fomc", "federal reserve", "executive order", "legislation", "bill passed", "tariff takes effect", "參議院", "國會", "白宮", "商務部", "正式生效", "通過法案", "聯準會決議", "官方公告")
 GEO_TRANSMISSION_PATHS = {
     "台灣半導體供應鏈": ("台積電", "tsmc", "台灣半導體", "半導體供應鏈", "taiwan chip", "taiwan semiconductor", "先進製程"),
     "美國科技與出口管制": ("晶片管制", "出口管制", "晶片禁令", "chip export", "export ban", "export control", "semiconductor restriction", "nvidia", "輝達", "對中關稅", "美中貿易戰", "tariff on china", "tariff on taiwan"),
@@ -182,13 +187,16 @@ def classify_geo_path(title: str) -> str:
     return ""
 
 
-def detect_major_events(news_data: dict) -> list:
-    """P1-2：掃描全市場近 96 小時去重新聞，偵測獨立重大事件旗標（不受一般新聞樣本歸零影響）。"""
+def detect_major_events(news_data: dict, audit_log: dict) -> list:
+    """
+    V2.4 P1 重大事件嚴格三分類：
+    - 實際事件 / 政策預告（僅限官方行動與正式文件）：允許觸發 🚨 重大事件風險並強制降信心度
+    - 政治評論（含 interview, calls for peace, opinion, Prediction, 訪談, 呼籲, 智庫）：不觸發警戒並寫入審計日誌
+    """
     all_items = []
     for k in ("zh", "en", "tech_zh", "tech_en", "geo_zh", "geo_en"):
         all_items.extend(news_data.get(k, []))
 
-    # 依時間由新到舊並再次跨組去重
     all_items.sort(key=lambda x: x.get("pub_ts", 0), reverse=True)
     deduped = deduplicate_news(all_items, 0.45)
 
@@ -196,21 +204,43 @@ def detect_major_events(news_data: dict) -> list:
     for it in deduped:
         t = it["title"]
         lt = t.lower()
-        if any(ex in lt for ex in GEO_EXCLUDE_TERMS):
+        if any(ex in lt or ex in t for ex in GEO_EXCLUDE_TERMS):
+            audit_log["counts"]["crypto_or_excluded"] += 1
+            audit_log["excluded"].append({"title": t, "reason": "加密貨幣或排除清單"})
             continue
+
+        # 政治評論過濾
+        if any(op in lt or op in t for op in POLITICAL_OPINION_TERMS):
+            audit_log["counts"]["political_opinion"] += 1
+            audit_log["excluded"].append({"title": t, "reason": "政治評論／訪談／智庫"})
+            continue
+
         for cat, kws, impact_reason in MAJOR_EVENT_RULES:
             if any((kw in lt or kw in t) for kw in kws):
-                # 排除一般無關大盤的純日常評論（須為利空、利多或高影響詞）
-                if it.get("high_impact") or it.get("label") in ("利空", "利多") or it.get("high_geo_hits"):
-                    flags.append({
-                        "category": cat,
-                        "title": t,
-                        "source": it["source"],
-                        "pub_time": it["pub_time"],
-                        "link": it["link"],
-                        "impact": impact_reason,
-                    })
+                # 區分「實際事件」vs「政策預告（須含官方行動／正式文件詞）」
+                is_actual = bool(it.get("high_geo_hits")) or any(w in lt or w in t for w in ("passed", "enacted", "takes effect", "imposed", "通過", "生效", "開戰", "空襲", "軍演", "財報公布"))
+                is_official_policy = any(w in lt or w in t for w in OFFICIAL_POLICY_TERMS)
+                if is_actual:
+                    ev_class = "實際事件"
+                elif is_official_policy:
+                    ev_class = "政策預告"
+                else:
+                    audit_log["counts"]["non_official_policy"] += 1
+                    audit_log["excluded"].append({"title": t, "reason": "非官方政策預告（僅媒體報導）"})
                     break
+
+                flag_obj = {
+                    "event_class": ev_class,
+                    "category": cat,
+                    "title": t,
+                    "source": it["source"],
+                    "pub_time": it["pub_time"],
+                    "link": it["link"],
+                    "impact": impact_reason,
+                }
+                flags.append(flag_obj)
+                audit_log["flagged"].append(flag_obj)
+                break
         if len(flags) >= 3:
             break
     return flags
@@ -410,18 +440,30 @@ def fetch_taifex_txf_night(now_tw: datetime, twii_close: float = None, twii_pct:
                 continue
 
             pct_v = float(str(q.get("CDiffRate", "0")).strip() or "0")
+            ref_s = str(q.get("CRefPrice", "")).strip()
+            ref_price = float(ref_s) if ref_s else round(cv - float(str(q.get("CDiff", "0")).strip() or "0"), 2)
             # 防呆：嚴禁與加權指數現貨價完全重疊
             if twii_close is not None and abs(cv - twii_close) < 0.5 and twii_pct is not None and abs(pct_v - twii_pct) < 0.02:
                 return save_log({
-                    "available": False, "symbol": "N/A", "session": "台指期夜盤", "close": None,
-                    "change": 0.0, "pct_change": 0.0, "market_date": cdate, "market_time": ctime,
+                    "available": False, "symbol": "N/A", "session": "台指期夜盤", "close": None, "ref_price": None,
+                    "change": 0.0, "pct_change": 0.0, "market_date": cdate, "market_time": ctime, "full_timestamp": "N/A",
                     "source": source_name, "fetched_at": fetched_at, "error_reason": "防呆拒收：回傳報價與加權現貨完全一致",
                 })
 
+            # 完整 Asia/Taipei 時間戳（若時間為凌晨 00:00~05:05，實際日曆日為 CDate + 1 天）
+            if len(cdate) == 8 and cdate.isdigit():
+                base_d = datetime.strptime(cdate, "%Y%m%d").date()
+                actual_d = base_d + timedelta(days=1) if int(ctime[:2]) < 6 else base_d
+                full_ts = f"{actual_d.isoformat()} {ctime[:2]}:{ctime[2:4]}:{ctime[4:6]}"
+            else:
+                full_ts = f"{cdate} {ctime}"
+
             return save_log({
                 "available": True, "symbol": sym_id, "session": f"台指期夜盤（{disp}）",
-                "close": cv, "change": float(str(q.get("CDiff", "0")).strip() or "0"), "pct_change": pct_v,
+                "close": cv, "ref_price": ref_price,
+                "change": float(str(q.get("CDiff", "0")).strip() or "0"), "pct_change": pct_v,
                 "market_date": cdate, "market_time": f"{ctime[:2]}:{ctime[2:4]}:{ctime[4:6]}",
+                "full_timestamp": full_ts,
                 "source": source_name, "fetched_at": fetched_at, "error_reason": None,
             })
 
@@ -521,7 +563,7 @@ def score_news_title(title: str, lang: str) -> dict:
     return {"label": label, "net_score": net, "high_geo_hits": high_geo, "high_impact": high_impact}
 
 
-def fetch_google_news_rss(url: str, lang: str, limit: int, now_tw: datetime, lookback_hours: int, is_geo: bool = False) -> list:
+def fetch_google_news_rss(url: str, lang: str, limit: int, now_tw: datetime, lookback_hours: int, is_geo: bool = False, audit_counts: dict = None) -> list:
     parsed = urllib.parse.urlsplit(url)
     safe_url = urllib.parse.urlunsplit((parsed.scheme, parsed.netloc, parsed.path, urllib.parse.quote(parsed.query, safe="=&+"), parsed.fragment))
     req = urllib.request.Request(safe_url, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"})
@@ -542,7 +584,13 @@ def fetch_google_news_rss(url: str, lang: str, limit: int, now_tw: datetime, loo
             continue
 
         clean_title = raw_title[: -(len(source) + 3)].strip() if (source and raw_title.endswith(f" - {source}")) else raw_title
-        if clean_title.lower() in seen or is_spam_article(clean_title):
+        if clean_title.lower() in seen:
+            if audit_counts is not None:
+                audit_counts["duplicate_exact"] += 1
+            continue
+        if is_spam_article(clean_title):
+            if audit_counts is not None:
+                audit_counts["spam_filtered"] += 1
             continue
         seen.add(clean_title.lower())
 
@@ -557,16 +605,23 @@ def fetch_google_news_rss(url: str, lang: str, limit: int, now_tw: datetime, loo
             except Exception:
                 continue
         if pub_ts == 0.0 or (now_ts - pub_ts) > lookback_sec or pub_ts > now_ts + 3600:
+            if audit_counts is not None:
+                audit_counts["expired_time_window"] += 1
             continue
 
         if is_geo and not passes_geo_whitelist(clean_title, lang):
+            if audit_counts is not None:
+                audit_counts["geo_whitelist_filtered"] += 1
             continue
 
         sent = score_news_title(clean_title, lang)
         raw_items.append({"title": clean_title, "source": source or ("財經媒體" if lang == "zh" else "Global Media"), "link": link, "pub_time": pub_tw_str, "pub_ts": pub_ts, "lang": lang, **sent})
 
     raw_items.sort(key=lambda x: x["pub_ts"], reverse=True)
-    return deduplicate_news(raw_items, CFG.get("news_dedup_similarity", 0.45))[:limit]
+    deduped = deduplicate_news(raw_items, CFG.get("news_dedup_similarity", 0.45))
+    if audit_counts is not None:
+        audit_counts["dedup_merged"] += max(0, len(raw_items) - len(deduped))
+    return deduped[:limit]
 
 
 def calc_news_score(items: list) -> float:
@@ -783,14 +838,21 @@ def compute_tw_v22_model(
     else:
         conclusion, sig_key = "偏空", "bear"
 
-    # P2-1：訊號失效條件全面量化（含具體價格／百分比、觀察時間範圍、是否需量能確認與觸發動作）
+    # V2.4：區間跨零降信心（方向為偏多或偏空但區間跨過 0% 時自動下調信心度一級）
+    if sig_key in ("bull", "bear") and gap_low < 0 < gap_high:
+        conflicts.append("預期跳空區間跨過 0%，方向信心度自動下調一級")
+        confidence, conf_key = ("中", "med") if confidence == "高" else ("低", "low")
+
+    # V2.4 P1：失效條件可驗證化（具體量能門檻、移除換約 NQ=F 引用、簡化重複條件）
     ma_ref = f"{key_ma_name} ({key_ma_val:,.0f})" if key_ma_val else "當日開盤價"
+    vol_cond = "開盤後 30 分鐘累計成交值 > 近 5 日同時段均值 1.2 倍"
+    ext_ref = "台積電現貨站穩紅盤" if "NQ=F" in rollover_flags else "NQ=F 維持翻紅"
     if sig_key == "bull":
-        invalidation = f"偏多失效：開盤後 30 分鐘內無法站穩 {ma_ref}，或盤中跌破當日開盤價且較開盤回落逾 0.5%（無需量能確認）→ 偏多假設失效，降信心度並轉觀望防禦。"
+        invalidation = f"偏多失效：開盤後 30 分鐘內無法站穩 {ma_ref}，或盤中較當日開盤價回落逾 0.5%（無需量能確認）→ 偏多假設失效，降信心度並轉觀望防禦。"
     elif sig_key == "bear":
-        invalidation = f"偏空失效：盤中帶量（預估量高於 5 日均量）突破並站穩 {ma_ref} 逾 30 分鐘，且較開盤反彈逾 0.5% → 偏空假設失效，轉中性觀望。"
+        invalidation = f"偏空失效：盤中站穩 {ma_ref} 逾 30 分鐘且 {vol_cond}，較開盤反彈逾 0.5% → 偏空假設失效，轉中性觀望。"
     else:
-        invalidation = f"觀望轉多：開盤後站穩 {ma_ref} 逾 30 分鐘（需量能確認）且 NQ=F 翻紅 → 觀望假設失效，轉偏多觀察；轉空條件：盤中跌破當日開盤價且較開盤回落逾 0.5%（無需量能確認）→ 支撐假設失效，轉偏空防禦。"
+        invalidation = f"觀望轉多：開盤後站穩 {ma_ref} 逾 30 分鐘（{vol_cond}）且 {ext_ref} → 觀望假設失效，轉偏多觀察；轉空條件：盤中較當日開盤價回落逾 0.5%（無需量能確認）→ 支撐假設失效，轉偏空防禦。"
 
     oi_desc = (
         f"外資台指期未平倉 {taifex_oi['foreign_oi_net']:,} 口（單日 {taifex_oi['foreign_day_chg']:+,} 口"
@@ -849,8 +911,20 @@ def compute_us_tech_model(market_data: dict, tech_zh: list, tech_en: list) -> di
     return {"total_score": total, "market_score": m_score, "news_score": n_score, "conclusion": conc, "signal_key": key}
 
 
+def wilson_ci_95(hits: int, n: int) -> str:
+    if n == 0:
+        return "N/A"
+    p = hits / n
+    z = 1.96
+    denom = 1 + z * z / n
+    center = (p + z * z / (2 * n)) / denom
+    half = (z * math.sqrt((p * (1 - p) + z * z / (4 * n)) / n)) / denom
+    lo, hi = max(0.0, center - half) * 100, min(1.0, center + half) * 100
+    return f"95% CI [{lo:.1f}%, {hi:.1f}%]"
+
+
 def calc_segment_stats(recs: list) -> dict:
-    """P0-2：拆分開盤方向命中率與收盤方向命中率，並分列多方／空方命中率（含樣本數）與觀望天數。"""
+    """V2.4 P2：雙命中率（含 ±0.10% 平盤帶、95% 信賴區間、命中/失準平均報酬、基準模型對照）。"""
     settled = [r for r in recs if r.get("actual_close_pct") is not None]
     gap_errs = [abs(r["expected_gap_mid"] - r["actual_gap_pct"]) for r in settled if r.get("expected_gap_mid") is not None and r.get("actual_gap_pct") is not None]
     mae = round(sum(gap_errs) / len(gap_errs), 2) if gap_errs else None
@@ -860,12 +934,19 @@ def calc_segment_stats(recs: list) -> dict:
     waits = [r for r in settled if r.get("direction") not in ("偏多", "偏空")]
     act = bulls + bears
 
-    def rate_str(items: list, key: str) -> str:
+    def rate_str(items: list, key: str, with_ci: bool = False) -> str:
         valid = [r for r in items if r.get(key) in ("✅ 命中", "❌ 失準")]
         if not valid:
             return "N/A (0)"
         hits = sum(1 for r in valid if r.get(key) == "✅ 命中")
-        return f"{hits / len(valid) * 100:.1f}% ({hits}/{len(valid)})"
+        base = f"{hits / len(valid) * 100:.1f}% ({hits}/{len(valid)})"
+        return f"{base} {wilson_ci_95(hits, len(valid))}" if with_ci else base
+
+    # 命中 vs 失準平均收盤報酬幅度
+    hit_rets = [abs(r["actual_close_pct"]) for r in act if r.get("close_hit") == "✅ 命中"]
+    miss_rets = [abs(r["actual_close_pct"]) for r in act if r.get("close_hit") == "❌ 失準"]
+    avg_hit_ret = f"{sum(hit_rets)/len(hit_rets):.2f}%" if hit_rets else "N/A"
+    avg_miss_ret = f"{sum(miss_rets)/len(miss_rets):.2f}%" if miss_rets else "N/A"
 
     in_range = [r for r in settled if r.get("in_gap_range") is not None]
     cov_hits = sum(1 for r in in_range if r.get("in_gap_range"))
@@ -884,33 +965,53 @@ def calc_segment_stats(recs: list) -> dict:
         "half_w": f"±{last_hw:.2f}%" if last_hw is not None else "±0.50%",
         "coverage": cov_str,
         "action_rate": f"{len(act)/len(settled)*100:.1f}% ({len(act)}/{len(settled)})" if settled else "待累積",
-        "open_all": rate_str(act, "open_hit"),
+        "open_all": rate_str(act, "open_hit", with_ci=True),
         "open_bull": rate_str(bulls, "open_hit"),
         "open_bear": rate_str(bears, "open_hit"),
-        "close_all": rate_str(act, "close_hit"),
+        "close_all": rate_str(act, "close_hit", with_ci=True),
         "close_bull": rate_str(bulls, "close_hit"),
         "close_bear": rate_str(bears, "close_hit"),
+        "baseline_open": rate_str(settled, "baseline_open_hit"),
+        "avg_hit_ret": avg_hit_ret,
+        "avg_miss_ret": avg_miss_ret,
     }
 
 
-def manage_history_lock_and_backfill(now_tw: datetime, tw_model: dict, market_data: dict, taifex_oi: dict, txf_night: dict) -> tuple:
+def manage_history_lock_and_backfill(now_tw: datetime, tw_model: dict, market_data: dict, taifex_oi: dict, txf_night: dict, twse_inst: dict, news_data: dict, audit_log: dict, is_test_run: bool = False) -> tuple:
     os.makedirs(HISTORY_DIR, exist_ok=True)
     today_str = now_tw.date().isoformat()
     lh, lm = map(int, CFG.get("premarket_lock_time", "08:30").split(":"))
     is_premarket = (now_tw.hour, now_tw.minute) < (lh, lm)
     mode_label = f"盤前模式（{lh:02d}:{lm:02d} 前鎖定快照）" if is_premarket else f"盤中／盤後參考模式（已過 {lh:02d}:{lm:02d}，不覆蓋盤前鎖定）"
 
-    today_file = os.path.join(HISTORY_DIR, f"{today_str}.json")
+    # V2.4：2026-12-21 標記為 [開發測試]，自 2026-12-22 起算正式前向驗證
+    src_kind = "dev_test" if (today_str < FORWARD_START_DATE or is_test_run) else "live"
+    today_file = os.path.join(HISTORY_DIR, f"{'test_' if is_test_run else ''}{today_str}.json")
     existing = json.load(open(today_file, encoding="utf-8")) if os.path.exists(today_file) else None
+
+    # 原始輸入完整歸檔（供未來完整重建）
+    raw_inputs = {
+        "market_quotes": {k: {"date": v["date"], "close": v["close"], "pct_change": round(v["pct_change"], 4)} for k, v in market_data.items()},
+        "twse_institutional": twse_inst,
+        "taifex_foreign_oi": taifex_oi,
+        "taifex_txf_night": txf_night,
+        "major_events": tw_model.get("major_events", []),
+        "news_audit_counts": audit_log["counts"],
+        "rollover_flags": tw_model["rollover_flags"],
+    }
+
+    # 基準模型（Baseline）：僅看台指期夜盤漲跌方向
+    baseline_dir = ("偏多" if txf_night["pct_change"] > 0.10 else ("偏空" if txf_night["pct_change"] < -0.10 else "觀望")) if txf_night["available"] else "N/A"
 
     snapshot = {
         "date": today_str,
-        "source": "live",
-        "model_version": "V2.3",
+        "source": src_kind,
+        "model_version": MODEL_VERSION,
+        "param_version": PARAM_VERSION,
         "generated_at": now_tw.strftime("%Y-%m-%d %H:%M:%S"),
-        "data_cutoff": f"{today_str} {now_tw.strftime('%H:%M')} (台灣時間)",
+        "data_cutoff": f"{today_str} {now_tw.strftime('%H:%M')} (Asia/Taipei)",
         "updated_at": now_tw.strftime("%Y-%m-%d %H:%M:%S"),
-        "locked_premarket": is_premarket,
+        "locked_premarket": is_premarket and (not is_test_run),
         "direction": tw_model["conclusion"],
         "score": tw_model["total_score"],
         "confidence": tw_model["confidence"],
@@ -919,6 +1020,8 @@ def manage_history_lock_and_backfill(now_tw: datetime, tw_model: dict, market_da
         "gap_half_width": tw_model["gap_half_width"],
         "in_gap_range": None,
         "sub_scores": tw_model["sub_scores"],
+        "baseline_dir": baseline_dir,
+        "baseline_open_hit": "⏳ 待結算",
         "txf_night_status": "OK" if txf_night["available"] else f"MISSING: {txf_night.get('error_reason')}",
         "geo_bear_count": tw_model["geo_bear_count"],
         "foreign_oi_net": taifex_oi["foreign_oi_net"] if taifex_oi["available"] else None,
@@ -927,10 +1030,15 @@ def manage_history_lock_and_backfill(now_tw: datetime, tw_model: dict, market_da
         "open_hit": "⏳ 待結算",
         "close_hit": "⏳ 待結算",
         "hit": "⏳ 待結算",
+        "raw_inputs": raw_inputs,
     }
 
-    # 規則：正式盤前快照（08:30 前第一次鎖定）不可覆寫
-    if existing is None or (is_premarket and not existing.get("locked_premarket")):
+    # 儲存每日新聞濾除審計日誌
+    audit_path = os.path.join(HISTORY_DIR, f"news_audit_{today_str}.json")
+    with open(audit_path, "w", encoding="utf-8") as af:
+        json.dump(audit_log, af, ensure_ascii=False, indent=2)
+
+    if is_test_run or existing is None or (is_premarket and not existing.get("locked_premarket")):
         with open(today_file, "w", encoding="utf-8") as f:
             json.dump(snapshot, f, ensure_ascii=False, indent=2)
         locked_today = snapshot
@@ -954,10 +1062,16 @@ def manage_history_lock_and_backfill(now_tw: datetime, tw_model: dict, market_da
                 prev_c = twii_ohlc[sorted_dates[idx - 1]]["close"]
                 day_o, day_c = twii_ohlc[d]["open"], twii_ohlc[d]["close"]
                 if prev_c and day_c:
-                    rec["actual_gap_pct"] = round(((day_o / prev_c) - 1.0) * 100.0, 2) if day_o else None
-                    rec["actual_close_pct"] = round(((day_c / prev_c) - 1.0) * 100.0, 2)
-                    rec["open_hit"] = ("✅ 命中" if rec["actual_gap_pct"] > 0 else "❌ 失準") if (rec["direction"] == "偏多" and rec["actual_gap_pct"] is not None) else (("✅ 命中" if rec["actual_gap_pct"] < 0 else "❌ 失準") if (rec["direction"] == "偏空" and rec["actual_gap_pct"] is not None) else "➖ 觀望")
-                    rec["close_hit"] = ("✅ 命中" if rec["actual_close_pct"] > 0 else "❌ 失準") if rec["direction"] == "偏多" else (("✅ 命中" if rec["actual_close_pct"] < 0 else "❌ 失準") if rec["direction"] == "偏空" else "➖ 觀望")
+                    ag = round(((day_o / prev_c) - 1.0) * 100.0, 2) if day_o else None
+                    ac = round(((day_c / prev_c) - 1.0) * 100.0, 2)
+                    rec["actual_gap_pct"], rec["actual_close_pct"] = ag, ac
+                    if ag is not None and rec.get("expected_gap_mid") is not None and rec.get("gap_half_width") is not None:
+                        rec["in_gap_range"] = (rec["expected_gap_mid"] - rec["gap_half_width"] <= ag <= rec["expected_gap_mid"] + rec["gap_half_width"])
+                    if ag is not None and abs(ag) <= 0.10:
+                        rec["open_hit"] = "➖ 平盤帶"
+                    else:
+                        rec["open_hit"] = ("✅ 命中" if ag > 0 else "❌ 失準") if (rec["direction"] == "偏多" and ag is not None) else (("✅ 命中" if ag < 0 else "❌ 失準") if (rec["direction"] == "偏空" and ag is not None) else "➖ 觀望")
+                    rec["close_hit"] = ("✅ 命中" if ac > 0 else "❌ 失準") if rec["direction"] == "偏多" else (("✅ 命中" if ac < 0 else "❌ 失準") if rec["direction"] == "偏空" else "➖ 觀望")
                     rec["hit"] = rec["close_hit"]
                     json.dump(rec, open(fp, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
         records.append(rec)
@@ -1083,13 +1197,24 @@ def render_html(
     spot_txt = f"外資 {twse_inst['foreign_bn']:+.1f} 億｜投信 {twse_inst['trust_bn']:+.1f} 億｜合計 {twse_inst['total_bn']:+.1f} 億" if twse_inst["available"] else "N/A"
     oi_pct_s = f"（百分位 {tw_model['oi_pct_rank']:.0f}%）" if tw_model["oi_pct_rank"] is not None else ""
     oi_txt = f"外資淨口數 {taifex_oi['foreign_oi_net']:,} 口（單日 {taifex_oi['foreign_day_chg']:+,} 口）{oi_pct_s}" if taifex_oi["available"] else "N/A"
-    txf_txt = f"{txf_night['close']:,.0f} 點（{format_pct(txf_night['pct_change'])}，{txf_night.get('market_time','')}）" if txf_night["available"] else "夜盤：缺資料 (N/A)"
+    if txf_night["available"]:
+        basis = round(txf_night["close"] - market_data["^TWII"]["close"], 1)
+        txf_detail_html = (
+            f"夜盤收盤 <strong>{txf_night['close']:,.0f}</strong>（{format_pct(txf_night['pct_change'])}）｜"
+            f"同合約前結算 {txf_night.get('ref_price', 0):,.0f}｜"
+            f"加權現貨 {market_data['^TWII']['close']:,.0f}｜"
+            f"基差 {basis:+,.1f} 點<br>"
+            f"<span class='metric-symbol'>報價時間：{txf_night.get('full_timestamp','N/A')}（Asia/Taipei，{txf_night['symbol']}）</span>"
+        )
+    else:
+        txf_detail_html = f"<strong style='color:#fca5a5'>夜盤：缺資料 (N/A)</strong><br><span class='metric-symbol'>原因：{html.escape(str(txf_night.get('error_reason','N/A')))}</span>"
 
     hist_rows = []
     for r in reversed(history_records[-30:]):
         ag = f"{r['actual_gap_pct']:+.2f}%" if r.get("actual_gap_pct") is not None else "⏳"
         ac = f"{r['actual_close_pct']:+.2f}%" if r.get("actual_close_pct") is not None else "⏳"
-        src_tag = '<span class="merge-pill">[即時]</span>' if r.get("source") == "live" else '<span class="date-chip">[回補]</span>'
+        s_kind = r.get("source", "backfill")
+        src_tag = '<span class="merge-pill">[即時]</span>' if s_kind == "live" else ('<span class="pill c-med" style="padding:1px 5px;font-size:.68rem">[開發測試]</span>' if s_kind == "dev_test" else '<span class="date-chip">[回補]</span>')
         oh = r.get("open_hit", "⏳ 待結算")
         ch = r.get("close_hit", r.get("hit", "⏳ 待結算"))
         hist_rows.append(
@@ -1100,6 +1225,17 @@ def render_html(
         )
 
     bf, lv = hist_stats["backfill"], hist_stats["live"]
+    health_warns = []
+    if not txf_night["available"]:
+        health_warns.append(f"台指期夜盤缺資料（{txf_night.get('error_reason')}）")
+    if not twse_inst["available"]:
+        health_warns.append("TWSE 三大法人現貨資料中斷")
+    if not taifex_oi["available"]:
+        health_warns.append("TAIFEX 外資期貨未平倉資料中斷")
+    health_banner = (
+        f'<div class="warn-box" style="border-color:#ef4444;background:rgba(239,68,68,.15);color:#fecaca">⚠️ 資料品質健康檢查警告：{"；".join(health_warns)}</div>'
+        if health_warns else ""
+    )
 
     twii_h, qqq_h = market_data["^TWII"]["history"], market_data["QQQ"]["history"]
     chart_json = json.dumps({
@@ -1130,7 +1266,7 @@ def render_html(
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>台股盤前 × 美股科技 多空推演儀表板 V2.2</title>
+  <title>台股盤前 × 美股科技 多空推演儀表板 V2.4</title>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
   <style>
@@ -1211,14 +1347,15 @@ def render_html(
 <div class="container">
   <header class="top-bar">
     <div class="brand">
-      <h1>台股盤前 × 美股科技 多空推演儀表板 V2.2</h1>
+      <h1>台股盤前 × 美股科技 多空推演儀表板 V2.4</h1>
       <span class="mode-pill">{html.escape(mode_label)}</span>
     </div>
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
       <a class="radar-btn" href="holdings_radar.html">🎯 持股低檔買點雷達 ➜</a>
-      <div class="update-badge">更新：<strong class="mono">{updated_at}</strong>（新聞視窗：近 {lookback_hours} 小時）</div>
+      <div class="update-badge">產生時間：<strong class="mono">{updated_at}</strong>（Asia/Taipei｜新聞視窗 {lookback_hours}h）</div>
     </div>
   </header>
+  {health_banner}
 
   <section class="events-bar">
     <div style="font-size:.82rem;font-weight:700;color:var(--blue)">📅 未來重大事件倒數雷達（BLS 官方校正日曆）</div>
@@ -1273,8 +1410,8 @@ def render_html(
           <div style="font-weight:700;color:#e0f2fe" class="mono">{html.escape(oi_txt)}</div>
         </div>
         <div class="bridge-card">
-          <div class="metric-name">TSM ADR 隱含價 & 台指期夜盤</div><div class="metric-symbol">20 日平均溢價：{tw_model['adr_prem_20d']:+.2f}%（偏離 {tw_model['adr_prem_diff']:+.2f}%pt）</div>
-          <div class="mono" style="font-weight:700">換算 {tw_model['adr_implied']:,.1f} 元（溢價 {tw_model['adr_prem_pct']:+.2f}%）｜夜盤 {html.escape(txf_txt)}</div>
+          <div class="metric-name">TSM ADR 隱含價 & 台指期夜盤（同合約）</div><div class="metric-symbol">20 日均溢價：{tw_model['adr_prem_20d']:+.2f}%（偏離 {tw_model['adr_prem_diff']:+.2f}%pt）｜換算 {tw_model['adr_implied']:,.1f} 元（溢價 {tw_model['adr_prem_pct']:+.2f}%）</div>
+          <div class="mono" style="font-size:.86rem">{txf_detail_html}</div>
         </div>
       </div>
     </section>
@@ -1320,12 +1457,12 @@ def render_html(
   </main>
 
   <details class="history-panel" open>
-    <summary>📚 歷史訊號追蹤表與雙軌回測統計（回補 {bf['total']} 天 ｜ 即時前向 {lv['total']} 天）</summary>
-    <div style="margin-top:14px;font-size:.86rem;font-weight:700;color:var(--blue)">📊 歷史回補統計（Backfill，有效樣本 {bf['settled']} 天｜觀望 {bf['waits']} 天｜MAE {bf['mae']}｜目前動態寬度 {bf['half_w']}｜實際區間涵蓋率 {bf['coverage']}｜出手率 {bf['action_rate']}）</div>
+    <summary>📚 歷史訊號追蹤表與雙軌回測統計（回補 {bf['total']} 天 ｜ 正式前向自 {FORWARD_START_DATE} 起算，已累積 {lv['total']} 天）</summary>
+    <div style="margin-top:14px;font-size:.86rem;font-weight:700;color:var(--blue)">📊 歷史回補統計（樣本內回補，僅供參考｜Walk-Forward P70｜有效樣本 {bf['settled']} 天｜平盤帶 ±0.10%｜觀望 {bf['waits']} 天｜MAE {bf['mae']}｜寬度 {bf['half_w']}｜涵蓋率 {bf['coverage']}｜出手率 {bf['action_rate']}）</div>
     <div class="stats-grid" style="margin-top:8px">
-      <div class="stat-card"><span class="metric-symbol">A. 開盤方向命中率（總體）</span><span class="stat-val mono">{bf['open_all']}</span><span class="metric-symbol mono">多方 {bf['open_bull']} ｜ 空方 {bf['open_bear']}</span></div>
-      <div class="stat-card"><span class="metric-symbol">B. 收盤方向命中率（總體）</span><span class="stat-val mono">{bf['close_all']}</span><span class="metric-symbol mono">多方 {bf['close_bull']} ｜ 空方 {bf['close_bear']}</span></div>
-      <div class="stat-card"><span class="metric-symbol">🚀 即時前向驗證（Forward Testing）</span><span class="stat-val mono">已累積 {lv['total']} 天（已結算 {lv['settled']}）</span><span class="metric-symbol mono">開盤 {lv['open_all']} ｜ 收盤 {lv['close_all']} ｜ 觀望 {lv['waits']} 天</span></div>
+      <div class="stat-card"><span class="metric-symbol">A. 開盤方向命中率（剔除 ±0.10% 平盤帶）</span><span class="stat-val mono" style="font-size:1.05rem">{bf['open_all']}</span><span class="metric-symbol mono">多 {bf['open_bull']} ｜ 空 {bf['open_bear']}</span><span class="metric-symbol mono" style="color:#fde047">基準模型 (Baseline) 開盤命中：{bf['baseline_open']}</span></div>
+      <div class="stat-card"><span class="metric-symbol">B. 收盤方向命中率</span><span class="stat-val mono" style="font-size:1.05rem">{bf['close_all']}</span><span class="metric-symbol mono">多 {bf['close_bull']} ｜ 空 {bf['close_bear']}</span><span class="metric-symbol mono">命中均幅 {bf['avg_hit_ret']} vs 失準均幅 {bf['avg_miss_ret']}</span></div>
+      <div class="stat-card"><span class="metric-symbol">🚀 正式前向驗證（自 {FORWARD_START_DATE} 起算）</span><span class="stat-val mono" style="font-size:1.05rem">累積 {lv['total']} 天（已結算 {lv['settled']}）</span><span class="metric-symbol mono">開盤 {lv['open_all']} ｜ 收盤 {lv['close_all']} ｜ 基準 {lv['baseline_open']}</span><span class="metric-symbol">註：2026-12-21 為 [開發測試]；2026-12-18 因回補切片未涵蓋，依封版原則不偽造。</span></div>
     </div>
     <div class="table-wrap">
       <table>
@@ -1367,15 +1504,24 @@ def render_html(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="台股盤前 × 美股科技 多空推演儀表板 V2.3")
+    parser = argparse.ArgumentParser(description="台股盤前 × 美股科技 多空推演儀表板 V2.4 封版")
     parser.add_argument("--open", action="store_true")
-    parser.add_argument("--simulate-night-fail", action="store_true", help="模擬夜盤抓取失敗以驗收 P0-1 防呆")
+    parser.add_argument("--simulate-night-fail", action="store_true", help="模擬夜盤抓取失敗以驗收 P0 防呆")
+    parser.add_argument("--test-run", action="store_true", help="人工測試重算，另存 test_YYYY-MM-DD.json 不覆蓋正式紀錄")
     args = parser.parse_args()
 
     now_tw = datetime.now(TW_TZ)
     updated_at = now_tw.strftime("%Y-%m-%d %H:%M:%S")
     lookback_hours = 96 if now_tw.weekday() == 0 else CFG.get("news_lookback_hours", 48)
-    print(f"=== 建置台股盤前多空推演儀表板 V2.3 ({updated_at}，新聞視窗 {lookback_hours}h) ===")
+    print(f"=== 建置台股盤前多空推演儀表板 {MODEL_VERSION} ({updated_at}，新聞視窗 {lookback_hours}h) ===")
+
+    audit_log = {
+        "date": now_tw.date().isoformat(),
+        "generated_at": updated_at,
+        "counts": {"expired_time_window": 0, "spam_filtered": 0, "duplicate_exact": 0, "dedup_merged": 0, "geo_whitelist_filtered": 0, "crypto_or_excluded": 0, "political_opinion": 0, "non_official_policy": 0},
+        "flagged": [],
+        "excluded": [],
+    }
 
     indicator_symbols = {"^TWII", "2330.TW", "0050.TW", "QQQ", "^SOX", "TSM", "NVDA", "AVGO", "AAPL", "MSFT", "GOOGL", "AMZN", "META", "TSLA"}
     all_symbols = sorted(indicator_symbols | {s["symbol"] for s in US_MACRO_SPECS} | {s["symbol"] for s in TECH_MACRO_SPECS})
@@ -1386,7 +1532,7 @@ def main() -> None:
         f_twse = ex.submit(fetch_twse_institutional)
         f_oi = ex.submit(fetch_taifex_foreign_oi)
         f_ev = ex.submit(collect_upcoming_events, now_tw.date())
-        f_news = {ex.submit(fetch_google_news_rss, c["url"], c["lang"], c["limit"], now_tw, lookback_hours, k.startswith("geo_")): k for k, c in RSS_FEEDS.items()}
+        f_news = {ex.submit(fetch_google_news_rss, c["url"], c["lang"], c["limit"], now_tw, lookback_hours, k.startswith("geo_"), audit_log["counts"]): k for k, c in RSS_FEEDS.items()}
         for fut, sym in f_mkt.items():
             market_data[sym] = fut.result()
         twse_inst, taifex_oi, events = f_twse.result(), f_oi.result(), f_ev.result()
@@ -1400,8 +1546,7 @@ def main() -> None:
     txf_night = fetch_taifex_txf_night(now_tw, market_data["^TWII"]["close"], market_data["^TWII"]["pct_change"], simulate_fail=args.simulate_night_fail)
     past_history = load_recent_history_records(90)
     tw_model = compute_tw_v22_model(market_data, twse_inst, taifex_oi, txf_night, news_data["zh"], news_data["en"], news_data["geo_zh"] + news_data["geo_en"], past_history)
-    # P1-2：獨立重大事件旗標（若有重大事件，信心度強制降一級）
-    major_events = detect_major_events(news_data)
+    major_events = detect_major_events(news_data, audit_log)
     tw_model["major_events"] = major_events
     if major_events:
         if tw_model["confidence"] == "高":
@@ -1409,7 +1554,9 @@ def main() -> None:
         elif tw_model["confidence"] == "中":
             tw_model["confidence"], tw_model["conf_key"] = "低", "low"
     tech_model = compute_us_tech_model(market_data, news_data["tech_zh"], news_data["tech_en"])
-    is_premarket, mode_label, locked_today, history_records, hist_stats = manage_history_lock_and_backfill(now_tw, tw_model, market_data, taifex_oi, txf_night)
+    is_premarket, mode_label, locked_today, history_records, hist_stats = manage_history_lock_and_backfill(
+        now_tw, tw_model, market_data, taifex_oi, txf_night, twse_inst, news_data, audit_log, is_test_run=args.test_run
+    )
 
     html_content = render_html(
         updated_at, lookback_hours, is_premarket, mode_label, locked_today, history_records, hist_stats,
@@ -1419,10 +1566,11 @@ def main() -> None:
         f.write(html_content)
 
     bf, lv = hist_stats["backfill"], hist_stats["live"]
-    print(f"夜盤狀態：{'OK ' + txf_night['symbol'] + ' ' + str(txf_night['close']) if txf_night['available'] else '缺資料 (N/A) - ' + str(txf_night.get('error_reason'))}")
+    print(f"夜盤狀態：{'OK ' + txf_night['symbol'] + ' ' + str(txf_night['close']) + ' (前結算 ' + str(txf_night.get('ref_price')) + ', ' + str(txf_night.get('full_timestamp')) + ')' if txf_night['available'] else '缺資料 (N/A) - ' + str(txf_night.get('error_reason'))}")
     print(f"正式結論：{tw_model['conclusion']}（{tw_model['total_score']} 分，信心度：{tw_model['confidence']}）｜開盤預期：{tw_model['open_expectation']}")
-    print(f"回補統計 (60天)：開盤命中 {bf['open_all']} [多 {bf['open_bull']} / 空 {bf['open_bear']}]｜收盤命中 {bf['close_all']} [多 {bf['close_bull']} / 空 {bf['close_bear']}]｜觀望 {bf['waits']} 天")
-    print(f"即時前向驗證：累積 {lv['total']} 天（已結算 {lv['settled']} 天）")
+    print(f"重大事件旗標：{len(major_events)} 則｜新聞濾除計數：{audit_log['counts']}")
+    print(f"回補對照 (60天)：本系統開盤命中 {bf['open_all']} vs 基準模型 {bf['baseline_open']}｜收盤命中 {bf['close_all']}（命中均幅 {bf['avg_hit_ret']} vs 失準均幅 {bf['avg_miss_ret']}）")
+    print(f"正式前向驗證 (自 {FORWARD_START_DATE} 起)：累積 {lv['total']} 天（2026-12-21 已標記為 dev_test）")
 
     if args.open:
         webbrowser.open(pathlib.Path(OUTPUT_HTML).as_uri())

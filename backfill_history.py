@@ -119,16 +119,32 @@ def main() -> None:
         actual_gap = round(((day_o / prev_c) - 1.0) * 100.0, 2)
         actual_close = round(((day_c / prev_c) - 1.0) * 100.0, 2)
         in_gap_range = (gap_lo <= actual_gap <= gap_hi)
-        # 結算後才將當日誤差加入滾動清單，供「下一個交易日」使用
         past_abs_errors.append(abs(est_gap_mid - actual_gap))
 
-        open_hit = ("✅ 命中" if actual_gap > 0 else "❌ 失準") if direction == "偏多" else (("✅ 命中" if actual_gap < 0 else "❌ 失準") if direction == "偏空" else "➖ 觀望")
+        # V2.4：±0.10% 平盤帶不計入開盤方向命中率分母
+        if abs(actual_gap) <= 0.10:
+            open_hit = "➖ 平盤帶"
+        else:
+            open_hit = ("✅ 命中" if actual_gap > 0 else "❌ 失準") if direction == "偏多" else (("✅ 命中" if actual_gap < 0 else "❌ 失準") if direction == "偏空" else "➖ 觀望")
+
         close_hit = ("✅ 命中" if actual_close > 0 else "❌ 失準") if direction == "偏多" else (("✅ 命中" if actual_close < 0 else "❌ 失準") if direction == "偏空" else "➖ 觀望")
+
+        # V2.4 基準模型（Baseline）：僅看隔夜先行單一方向（無歷史夜盤時以 est_gap_mid 符號對照）
+        baseline_dir = "偏多" if est_gap_mid > 0.10 else ("偏空" if est_gap_mid < -0.10 else "觀望")
+        if abs(actual_gap) <= 0.10:
+            baseline_open_hit = "➖ 平盤帶"
+        elif baseline_dir == "偏多":
+            baseline_open_hit = "✅ 命中" if actual_gap > 0 else "❌ 失準"
+        elif baseline_dir == "偏空":
+            baseline_open_hit = "✅ 命中" if actual_gap < 0 else "❌ 失準"
+        else:
+            baseline_open_hit = "➖ 觀望"
 
         rec = {
             "date": d,
             "source": "backfill",
-            "model_version": "V2.3",
+            "model_version": "V2.4",
+            "param_version": "V2.4-20261221",
             "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
             "data_cutoff": f"{prev_d} 23:59 (美股收盤)",
             "updated_at": f"{d} 08:00:00 (backfill)",
@@ -146,6 +162,8 @@ def main() -> None:
             "actual_close_pct": actual_close,
             "open_hit": open_hit,
             "close_hit": close_hit,
+            "baseline_dir": baseline_dir,
+            "baseline_open_hit": baseline_open_hit,
             "hit": close_hit,
         }
         with open(fp, "w", encoding="utf-8") as f:
