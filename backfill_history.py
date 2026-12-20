@@ -60,6 +60,7 @@ def main() -> None:
     ow = CFG["overnight_sub_weights"]
 
     written = 0
+    past_abs_errors = []  # 嚴格樣本外滾動誤差紀錄（僅存該日之前）
     for d in target_dates:
         fp = os.path.join(HISTORY_DIR, f"{d}.json")
         if os.path.exists(fp):
@@ -77,16 +78,11 @@ def main() -> None:
         day_o = float(tw.loc[d, "Open"]) if pd.notna(tw.loc[d, "Open"]) else prev_c
         day_c = float(tw.loc[d, "Close"])
 
-        # 取「嚴格小於 d」的最新美股收盤日（無未來函數！）
         eff_pct = {}
         for s in ("TSM", "^SOX", "^IXIC", "^GSPC", "NQ=F", "ES=F", "^VIX"):
             sub_df = dfs[s][dfs[s].index < d]
-            if len(sub_df) < 2 or pd.isna(sub_df["Pct"].iloc[-1]):
-                eff_pct[s] = 0.0
-            else:
-                eff_pct[s] = float(sub_df["Pct"].iloc[-1])
+            eff_pct[s] = 0.0 if (len(sub_df) < 2 or pd.isna(sub_df["Pct"].iloc[-1])) else float(sub_df["Pct"].iloc[-1])
 
-        # 換約價差自動校準
         if abs(eff_pct["ES=F"] - eff_pct["^GSPC"]) > 0.5:
             eff_pct["ES=F"] = eff_pct["^GSPC"]
         if abs(eff_pct["NQ=F"] - eff_pct["^IXIC"]) > 0.5:
@@ -98,9 +94,16 @@ def main() -> None:
         overnight_score = round(clamp(overnight_raw + vix_adj, 0.0, 100.0), 1)
 
         est_gap_mid = round(0.50 * (eff_pct["TSM"] * 0.45) + 0.30 * (eff_pct["^SOX"] * 0.30) + 0.20 * eff_pct["NQ=F"], 2)
-        gap_lo, gap_hi = round(est_gap_mid - 0.30, 2), round(est_gap_mid + 0.30, 2)
 
-        # 技術位階（嚴格使用前一日 prev_d 數據）
+        # P1-1：嚴格樣本外滾動 P70 動態半寬（只用當日之前的誤差）
+        if len(past_abs_errors) >= 5:
+            sorted_e = sorted(past_abs_errors)
+            p70_idx = min(len(sorted_e) - 1, int(len(sorted_e) * 0.70))
+            half_w = round(max(0.30, sorted_e[p70_idx]), 2)
+        else:
+            half_w = 0.50
+        gap_lo, gap_hi = round(est_gap_mid - half_w, 2), round(est_gap_mid + half_w, 2)
+
         tech_pts = 50.0
         for mk, b in (("MA5", 8.0), ("MA20", 12.0), ("MA60", 12.0)):
             mv = tw.loc[prev_d, mk]
@@ -110,16 +113,24 @@ def main() -> None:
         tech_pts += (-10.0 if rsi_v >= 75 else (8.0 if 50 <= rsi_v < 70 else (5.0 if rsi_v <= 30 else -5.0)))
         technical_score = round(clamp(tech_pts, 0.0, 100.0), 1)
 
-        # 回補模式：新聞與單日歷史籌碼歸零，權重依 40:20 等比分配（隔夜 66.7% + 技術 33.3%）
         total_score = int(round(clamp(overnight_score * (2 / 3) + technical_score * (1 / 3), 0.0, 100.0)))
         direction = "偏多" if total_score >= 60 else ("偏空" if total_score <= 39 else "觀望／訊號分歧")
 
         actual_gap = round(((day_o / prev_c) - 1.0) * 100.0, 2)
         actual_close = round(((day_c / prev_c) - 1.0) * 100.0, 2)
-        hit = ("✅ 命中" if actual_close > 0 else "❌ 失準") if direction == "偏多" else (("✅ 命中" if actual_close < 0 else "❌ 失準") if direction == "偏空" else "➖ 觀望")
+        in_gap_range = (gap_lo <= actual_gap <= gap_hi)
+        # 結算後才將當日誤差加入滾動清單，供「下一個交易日」使用
+        past_abs_errors.append(abs(est_gap_mid - actual_gap))
+
+        open_hit = ("✅ 命中" if actual_gap > 0 else "❌ 失準") if direction == "偏多" else (("✅ 命中" if actual_gap < 0 else "❌ 失準") if direction == "偏空" else "➖ 觀望")
+        close_hit = ("✅ 命中" if actual_close > 0 else "❌ 失準") if direction == "偏多" else (("✅ 命中" if actual_close < 0 else "❌ 失準") if direction == "偏空" else "➖ 觀望")
 
         rec = {
             "date": d,
+            "source": "backfill",
+            "model_version": "V2.3",
+            "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "data_cutoff": f"{prev_d} 23:59 (美股收盤)",
             "updated_at": f"{d} 08:00:00 (backfill)",
             "locked_premarket": False,
             "backfilled": True,
@@ -128,10 +139,14 @@ def main() -> None:
             "confidence": "中",
             "expected_gap": f"{gap_lo:+.2f}% ~ {gap_hi:+.2f}%",
             "expected_gap_mid": est_gap_mid,
+            "gap_half_width": half_w,
+            "in_gap_range": in_gap_range,
             "sub_scores": {"overnight": overnight_score, "chips": None, "technical": technical_score, "news": None},
             "actual_gap_pct": actual_gap,
             "actual_close_pct": actual_close,
-            "hit": hit,
+            "open_hit": open_hit,
+            "close_hit": close_hit,
+            "hit": close_hit,
         }
         with open(fp, "w", encoding="utf-8") as f:
             json.dump(rec, f, ensure_ascii=False, indent=2)

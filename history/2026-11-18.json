@@ -1,13 +1,19 @@
 {
   "date": "2026-11-18",
+  "source": "backfill",
+  "model_version": "V2.3",
+  "generated_at": "2026-12-21 04:00:06",
+  "data_cutoff": "2026-11-17 23:59 (美股收盤)",
   "updated_at": "2026-11-18 08:00:00 (backfill)",
   "locked_premarket": false,
   "backfilled": true,
   "direction": "偏空",
   "score": 19,
   "confidence": "中",
-  "expected_gap": "-1.25% ~ -0.65%",
+  "expected_gap": "-1.74% ~ -0.16%",
   "expected_gap_mid": -0.95,
+  "gap_half_width": 0.79,
+  "in_gap_range": false,
   "sub_scores": {
     "overnight": 22.2,
     "chips": null,
@@ -16,5 +22,7 @@
   },
   "actual_gap_pct": 1.57,
   "actual_close_pct": 0.26,
+  "open_hit": "❌ 失準",
+  "close_hit": "❌ 失準",
   "hit": "❌ 失準"
 }
