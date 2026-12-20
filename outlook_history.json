@@ -1,0 +1,36 @@
+[
+  {
+    "date": "2026-12-18",
+    "updated_at": "2026-12-18 02:58:06",
+    "tw_score": 88,
+    "tw_signal": "【偏多看待】",
+    "tech_score": 79,
+    "tech_signal": "【偏多看待】",
+    "twii_close": 38267.23,
+    "qqq_close": 665.08,
+    "tsm_adr_premium_pct": 12.52,
+    "txf_night_close": 39982.0,
+    "tnx_close": 4.98,
+    "vix_close": 20.51,
+    "geo_penalty": -2.5,
+    "tw_overheat_cnt": 0,
+    "tech_overheat_cnt": 0
+  },
+  {
+    "date": "2026-12-21",
+    "updated_at": "2026-12-21 03:06:17",
+    "tw_score": 64,
+    "tw_signal": "【偏多看待】",
+    "tech_score": 53,
+    "tech_signal": "【中性震盪】",
+    "twii_close": 38437.38,
+    "qqq_close": 677.9,
+    "tsm_adr_premium_pct": 10.62,
+    "txf_night_close": 39571.0,
+    "tnx_close": 4.98,
+    "vix_close": 17.39,
+    "geo_penalty": -2.5,
+    "tw_overheat_cnt": 0,
+    "tech_overheat_cnt": 0
+  }
+]
