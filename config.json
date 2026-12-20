@@ -1,0 +1,34 @@
+{
+  "premarket_lock_time": "08:30",
+  "news_lookback_hours": 48,
+  "news_dedup_similarity": 0.45,
+  "tw_weights": {
+    "overnight": 0.40,
+    "chips": 0.25,
+    "technical": 0.20,
+    "news": 0.15
+  },
+  "overnight_sub_weights": {
+    "TSM": 0.30,
+    "^SOX": 0.22,
+    "^IXIC": 0.12,
+    "^GSPC": 0.08,
+    "NQ=F": 0.16,
+    "ES=F": 0.12
+  },
+  "signal_thresholds": {
+    "bull_min": 60,
+    "bear_max": 39
+  },
+  "geo_whitelist_zh": [
+    "台灣", "台海", "中國", "大陸", "美國", "美中", "聯準會", "關稅", "制裁",
+    "晶片", "半導體", "油價", "原油", "中東", "紅海", "荷姆茲", "通膨", "升息",
+    "降息", "匯率", "台幣", "出口管制", "貿易戰", "輝達", "台積電"
+  ],
+  "geo_whitelist_en": [
+    "taiwan", "china", "us", "u.s.", "fed", "tariff", "tariffs", "chip", "chips",
+    "semiconductor", "oil", "middle east", "strait", "sanction", "sanctions",
+    "inflation", "rate", "trade war", "export control", "nvidia", "tsmc"
+  ],
+  "etf_disclaimer": "本訊號僅供短線盤勢觀察，不應直接推翻長期 ETF（如 0050/006208/00646）定期定額配置。"
+}
