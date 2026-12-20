@@ -4,1675 +4,249 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>台股盤前 × 美股科技 多空推演儀表板</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
   <style>
-    :root {
-      --bg-base: #070d19;
-      --bg-card: #131e33;
-      --bg-card-hover: #182742;
-      --border: #22324f;
-      --text-primary: #f1f5f9;
-      --text-secondary: #94a3b8;
-      --text-muted: #64748b;
-      --tw-up: #ff4d5a;
-      --tw-up-bg: rgba(255, 77, 90, 0.14);
-      --tw-down: #00d084;
-      --tw-down-bg: rgba(0, 208, 132, 0.14);
-      --sig-bull: #22c55e;
-      --sig-bull-glow: rgba(34, 197, 94, 0.35);
-      --sig-neutral: #facc15;
-      --sig-neutral-glow: rgba(250, 204, 21, 0.35);
-      --sig-bear: #ef4444;
-      --sig-bear-glow: rgba(239, 68, 68, 0.35);
-      --accent-blue: #38bdf8;
-      --accent-amber: #f59e0b;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: "Noto Sans TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
-      background: radial-gradient(circle at 15% 0%, #101f3d 0%, var(--bg-base) 55%);
-      color: var(--text-primary);
-      line-height: 1.6;
-      min-height: 100vh;
-      padding: 20px 20px 48px;
-    }
-    .mono { font-family: "JetBrains Mono", "Consolas", monospace; }
-    .container { max-width: 1400px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
-
-    .top-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; border-bottom: 1px solid var(--border); padding-bottom: 14px; }
-    .brand-title { display: flex; align-items: center; gap: 12px; }
-    .brand-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--accent-blue); box-shadow: 0 0 12px var(--accent-blue); }
-    .brand-title h1 { font-size: 1.5rem; font-weight: 900; letter-spacing: 0.03em; }
-    .brand-sub { font-size: 0.84rem; color: var(--text-secondary); margin-top: 2px; }
-    .update-badge { background: var(--bg-card); border: 1px solid var(--border); padding: 8px 14px; border-radius: 10px; font-size: 0.84rem; color: var(--text-secondary); }
-    .update-badge strong { color: var(--text-primary); }
-
-    /* 重大事件倒數列 */
-    .events-bar {
-      background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(56, 189, 248, 0.3);
-      border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column; gap: 8px;
-    }
-    .events-label { font-size: 0.82rem; font-weight: 700; color: var(--accent-blue); letter-spacing: 0.04em; }
-    .events-list { display: flex; flex-wrap: wrap; gap: 8px; }
-    .event-chip {
-      display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
-      border-radius: 8px; font-size: 0.8rem; border: 1px solid var(--border);
-    }
-    .ev-urgent { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.45); color: #fecaca; }
-    .ev-soon { background: rgba(245, 158, 11, 0.16); border-color: rgba(245, 158, 11, 0.45); color: #fde68a; }
-    .ev-normal { background: rgba(19, 30, 51, 0.9); color: #cbd5e1; }
-    .ev-days { font-weight: 700; padding: 1px 6px; border-radius: 5px; background: rgba(0, 0, 0, 0.35); }
-    .ev-cat { color: var(--accent-blue); font-weight: 700; font-size: 0.75rem; }
-    .ev-date { color: var(--text-muted); font-size: 0.74rem; }
-
-    /* 主分頁切換列 */
-    .main-tabs { display: flex; flex-wrap: wrap; gap: 12px; background: rgba(13, 22, 40, 0.85); border: 1px solid var(--border); padding: 8px; border-radius: 14px; }
-    .main-tab-btn {
-      flex: 1; min-width: 220px; border: 1px solid transparent; background: transparent; color: var(--text-secondary);
-      font-family: inherit; font-size: 1rem; font-weight: 700; padding: 12px 18px; border-radius: 10px;
-      cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 10px; transition: all 0.18s ease;
-    }
-    .main-tab-btn:hover { background: rgba(24, 39, 66, 0.7); color: var(--text-primary); }
-    .main-tab-btn.active { background: linear-gradient(135deg, #1b3158 0%, #142544 100%); border-color: var(--accent-blue); color: #ffffff; box-shadow: 0 4px 16px rgba(56, 189, 248, 0.2); }
-    .tab-pill { font-size: 0.78rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; }
-    .pill-bull { background: rgba(34, 197, 94, 0.2); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.45); }
-    .pill-neutral { background: rgba(250, 204, 21, 0.2); color: #fde047; border: 1px solid rgba(250, 204, 21, 0.45); }
-    .pill-bear { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.45); }
-
-    .tab-pane { display: none; flex-direction: column; gap: 22px; }
-    .tab-pane.active { display: flex; }
-
-    .hero-panel {
-      background: linear-gradient(145deg, #132038 0%, #0d1628 100%); border: 1px solid var(--border);
-      border-radius: 16px; padding: 24px; display: grid; grid-template-columns: 365px 1fr; gap: 28px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
-    }
-    .signal-box { background: rgba(7, 13, 25, 0.55); border: 1px solid var(--border); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
-    .signal-header { display: flex; align-items: center; gap: 14px; }
-    .traffic-light { width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0; }
-    .signal-bull .traffic-light { background: radial-gradient(circle at 35% 35%, #86efac, var(--sig-bull)); box-shadow: 0 0 24px var(--sig-bull-glow), 0 0 8px var(--sig-bull); }
-    .signal-neutral .traffic-light { background: radial-gradient(circle at 35% 35%, #fef08a, var(--sig-neutral)); box-shadow: 0 0 24px var(--sig-neutral-glow), 0 0 8px var(--sig-neutral); }
-    .signal-bear .traffic-light { background: radial-gradient(circle at 35% 35%, #fca5a5, var(--sig-bear)); box-shadow: 0 0 24px var(--sig-bear-glow), 0 0 8px var(--sig-bear); }
-    .signal-caption { font-size: 0.78rem; color: var(--text-secondary); }
-    .signal-title { font-size: 1.48rem; font-weight: 900; }
-    .signal-bull .signal-title, .signal-bull .score-num { color: var(--sig-bull); }
-    .signal-neutral .signal-title, .signal-neutral .score-num { color: var(--sig-neutral); }
-    .signal-bear .signal-title, .signal-bear .score-num { color: var(--sig-bear); }
-    .score-display { display: flex; align-items: baseline; gap: 8px; }
-    .score-num { font-size: 3rem; font-weight: 700; line-height: 1; }
-    .score-max { font-size: 1rem; color: var(--text-muted); }
-
-    .gauge-wrap { position: relative; padding-top: 6px; }
-    .gauge-bar { height: 10px; border-radius: 999px; background: linear-gradient(90deg, #ef4444 0%, #ef4444 39%, #facc15 40%, #facc15 59%, #22c55e 60%, #22c55e 100%); }
-    .gauge-marker { position: absolute; top: 2px; width: 4px; height: 18px; background: #ffffff; border-radius: 2px; box-shadow: 0 0 8px rgba(255, 255, 255, 0.9); transform: translateX(-50%); }
-    .gauge-labels { display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--text-muted); margin-top: 6px; }
-
-    .factor-breakdown { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; border-top: 1px solid var(--border); padding-top: 12px; }
-    .factor-item { background: rgba(19, 30, 51, 0.8); border-radius: 10px; padding: 9px 11px; }
-    .factor-name { font-size: 0.74rem; color: var(--text-secondary); }
-    .factor-val { font-size: 1.1rem; font-weight: 700; color: var(--text-primary); margin-top: 2px; }
-
-    .status-pills { display: flex; flex-direction: column; gap: 8px; }
-    .geo-status-bar { border-radius: 10px; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.78rem; border: 1px solid var(--border); }
-    .geo-low, .oh-calm { background: rgba(34, 197, 94, 0.12); border-color: rgba(34, 197, 94, 0.35); color: #86efac; }
-    .geo-medium, .oh-warm { background: rgba(250, 204, 21, 0.14); border-color: rgba(250, 204, 21, 0.4); color: #fde047; }
-    .geo-high, .oh-hot { background: rgba(239, 68, 68, 0.18); border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; }
-
-    .summary-box { display: flex; flex-direction: column; gap: 12px; }
-    .section-heading { font-size: 1.08rem; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 8px; }
-    .section-heading::before { content: ""; width: 4px; height: 18px; border-radius: 2px; background: var(--accent-blue); display: inline-block; }
-    .summary-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
-    .summary-list li { background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(34, 50, 79, 0.85); border-left: 3px solid var(--accent-blue); border-radius: 10px; padding: 11px 14px; font-size: 0.9rem; }
-    .summary-list li:last-child { border-left-color: var(--text-muted); color: var(--text-secondary); font-size: 0.84rem; }
-    .bullet-title { font-weight: 700; color: #e2e8f0; }
-    .bullet-text { color: #cbd5e1; }
-
-    /* 台美橋樑專區 */
-    .bridge-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-    .bridge-card {
-      background: linear-gradient(155deg, #16243d 0%, #101b30 100%);
-      border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 14px; padding: 18px;
-      display: flex; flex-direction: column; gap: 8px;
-    }
-    .bridge-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .bridge-title { font-size: 0.92rem; font-weight: 700; color: #e0f2fe; }
-    .bridge-val { font-size: 1.48rem; font-weight: 700; color: #ffffff; }
-    .bridge-note { font-size: 0.8rem; color: var(--text-secondary); }
-    .inline-link { color: var(--accent-blue); text-decoration: none; }
-    .inline-link:hover { text-decoration: underline; }
-
-    .section-block { display: flex; flex-direction: column; gap: 14px; }
-    .section-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
-    .legend-hint { font-size: 0.8rem; color: var(--text-muted); }
-
-    .metrics-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
-    .metrics-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-    .metric-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 8px; transition: transform 0.15s ease, background 0.15s ease; }
-    .metric-card:hover { transform: translateY(-2px); background: var(--bg-card-hover); border-color: #334e7c; }
-    .metric-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
-    .metric-name { font-size: 0.95rem; font-weight: 700; color: var(--text-primary); }
-    .metric-symbol { font-size: 0.74rem; color: var(--text-muted); margin-top: 2px; }
-    .date-chip { font-size: 0.68rem; color: var(--text-secondary); background: rgba(15, 23, 42, 0.8); border: 1px solid var(--border); padding: 2px 6px; border-radius: 6px; white-space: nowrap; }
-    .metric-price { font-size: 1.42rem; font-weight: 700; color: var(--text-primary); margin-top: 2px; }
-    .unit { font-size: 0.75rem; font-weight: 400; color: var(--text-muted); }
-    .metric-change { font-size: 0.88rem; font-weight: 700; display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 4px 8px; border-radius: 8px; width: fit-content; }
-    .diff-pts { font-size: 0.78rem; font-weight: 500; opacity: 0.9; }
-    .tw-up { color: var(--tw-up); background: var(--tw-up-bg); }
-    .tw-down { color: var(--tw-down); background: var(--tw-down-bg); }
-    .tw-flat { color: var(--text-secondary); background: rgba(148, 163, 184, 0.14); }
-
-    .tw-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-    .tw-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
-    .tw-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-    .sym-inline { font-size: 0.8rem; font-weight: 500; color: var(--accent-blue); margin-left: 4px; }
-    .trend-tag { font-size: 0.74rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
-    .trend-up { background: rgba(255, 77, 90, 0.16); color: #ff7a84; border: 1px solid rgba(255, 77, 90, 0.35); }
-    .trend-down { background: rgba(0, 208, 132, 0.16); color: #4ade80; border: 1px solid rgba(0, 208, 132, 0.35); }
-    .trend-mix { background: rgba(250, 204, 21, 0.15); color: #fde047; border: 1px solid rgba(250, 204, 21, 0.3); }
-    .tw-price-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
-    .tw-price { font-size: 1.5rem; font-weight: 700; }
-    .ma-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; border-top: 1px solid var(--border); padding-top: 12px; }
-    .ma-item { background: rgba(7, 13, 25, 0.5); border-radius: 8px; padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem; }
-    .ma-label { color: var(--text-secondary); font-family: "Noto Sans TC", sans-serif; }
-    .ma-val { font-weight: 700; color: var(--text-primary); }
-    .rsi-tag { font-size: 0.76rem; padding: 2px 6px; border-radius: 6px; }
-    .rsi-hot { background: rgba(255, 77, 90, 0.2); color: #ff7a84; }
-    .rsi-cold { background: rgba(0, 208, 132, 0.2); color: #4ade80; }
-    .rsi-mid { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; }
-
-    .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-    .chart-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
-    .chart-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
-    .chart-title { font-size: 1rem; font-weight: 700; }
-    .chart-sub { font-size: 0.78rem; color: var(--text-muted); }
-    .chart-canvas-wrap { position: relative; height: 320px; width: 100%; }
-
-    .toggle-group { display: inline-flex; background: rgba(7, 13, 25, 0.75); border: 1px solid var(--border); border-radius: 8px; padding: 3px; gap: 4px; }
-    .toggle-btn { border: none; background: transparent; color: var(--text-secondary); font-family: inherit; font-size: 0.78rem; font-weight: 600; padding: 5px 10px; border-radius: 6px; cursor: pointer; }
-    .toggle-btn.active { background: var(--accent-blue); color: #071120; }
-
-    /* 歷史建冊表格 */
-    .table-wrap { overflow-x: auto; background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
-    th, td { padding: 11px 12px; text-align: left; border-bottom: 1px solid rgba(34, 50, 79, 0.7); white-space: nowrap; }
-    th { background: rgba(7, 13, 25, 0.65); color: var(--text-secondary); font-weight: 700; }
-    tr:last-child td { border-bottom: none; }
-
-    .news-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-    .filter-btn { border: 1px solid var(--border); background: var(--bg-card); color: var(--text-secondary); font-family: inherit; font-size: 0.8rem; font-weight: 600; padding: 6px 12px; border-radius: 999px; cursor: pointer; }
-    .filter-btn.active { background: var(--accent-blue); border-color: var(--accent-blue); color: #071120; }
-
-    .news-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-    .news-column { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
-    .geo-column { border-color: rgba(245, 158, 11, 0.35); }
-    .news-col-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
-    .news-col-title { font-size: 1rem; font-weight: 700; }
-    .news-list { display: flex; flex-direction: column; gap: 10px; }
-    .news-item { background: rgba(7, 13, 25, 0.5); border: 1px solid rgba(34, 50, 79, 0.75); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
-    .news-item:hover { border-color: #38bdf8; background: rgba(15, 29, 54, 0.8); }
-    .news-item.hidden { display: none; }
-    .news-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
-    .news-badges { display: inline-flex; align-items: center; gap: 6px; }
-    .news-badge { font-size: 0.75rem; font-weight: 700; padding: 2px 8px; border-radius: 6px; }
-    .tag-bull { background: rgba(255, 77, 90, 0.18); color: #ff6b76; border: 1px solid rgba(255, 77, 90, 0.35); }
-    .tag-bear { background: rgba(0, 208, 132, 0.18); color: #34d399; border: 1px solid rgba(0, 208, 132, 0.35); }
-    .tag-neutral { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.3); }
-    .geo-alert-pill { font-size: 0.72rem; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.45); }
-    .news-meta { font-size: 0.75rem; color: var(--text-muted); }
-    .news-link { color: var(--text-primary); text-decoration: none; font-size: 0.92rem; font-weight: 500; line-height: 1.45; }
-    .news-link:hover { color: var(--accent-blue); text-decoration: underline; }
-
-    footer { text-align: center; font-size: 0.78rem; color: var(--text-muted); border-top: 1px solid var(--border); padding-top: 18px; margin-top: 8px; }
-
-    @media (max-width: 1200px) {
-      .metrics-grid-4, .metrics-grid-3 { grid-template-columns: repeat(2, 1fr); }
-      .charts-grid { grid-template-columns: 1fr; }
-    }
-    @media (max-width: 960px) {
-      .hero-panel, .bridge-grid, .tw-grid, .news-grid { grid-template-columns: 1fr; }
-    }
+    :root { --bg:#070d19;--card:#131e33;--bd:#22324f;--tx:#f1f5f9;--mu:#94a3b8;--up:#ff4d5a;--dn:#00d084;--bull:#22c55e;--neu:#facc15;--bear:#ef4444;--blue:#38bdf8; }
+    * { box-sizing:border-box;margin:0;padding:0; }
+    body { font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;background:radial-gradient(circle at 15% 0%,#101f3d,var(--bg) 55%);color:var(--tx);line-height:1.6;padding:20px 20px 48px; }
+    .mono { font-family:"JetBrains Mono",Consolas,monospace; }
+    .container { max-width:1400px;margin:0 auto;display:flex;flex-direction:column;gap:20px; }
+    .top-bar { display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--bd);padding-bottom:14px; }
+    .brand h1 { font-size:1.5rem;font-weight:900; }
+    .mode-pill { display:inline-block;margin-top:4px;font-size:.78rem;font-weight:700;padding:3px 10px;border-radius:999px;background:rgba(34,197,94,.18);color:#86efac;border:1px solid rgba(34,197,94,.4); }
+    .update-badge { background:var(--card);border:1px solid var(--bd);padding:8px 14px;border-radius:10px;font-size:.84rem;color:var(--mu); }
+    .radar-btn { color:#22c55e;text-decoration:none;font-weight:700;border:1px solid #22c55e;padding:7px 14px;border-radius:10px; }
+    .events-bar { background:rgba(15,23,42,.85);border:1px solid rgba(56,189,248,.3);border-radius:12px;padding:12px 16px;display:flex;flex-direction:column;gap:8px; }
+    .events-list { display:flex;flex-wrap:wrap;gap:8px; }
+    .event-chip { display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:8px;font-size:.8rem;border:1px solid var(--bd);background:rgba(19,30,51,.9); }
+    .ev-urgent { border-color:#ef4444;color:#fecaca; } .ev-soon { border-color:#f59e0b;color:#fde68a; }
+    .ev-days { font-weight:700;padding:1px 6px;border-radius:5px;background:rgba(0,0,0,.35); } .ev-cat { color:var(--blue);font-weight:700; } .ev-date { color:#64748b;font-size:.74rem; }
+    .main-tabs { display:flex;gap:12px;background:rgba(13,22,40,.85);border:1px solid var(--bd);padding:8px;border-radius:14px; }
+    .main-tab-btn { flex:1;border:1px solid transparent;background:transparent;color:var(--mu);font-family:inherit;font-size:1rem;font-weight:700;padding:12px;border-radius:10px;cursor:pointer;display:flex;justify-content:center;align-items:center;gap:10px; }
+    .main-tab-btn.active { background:linear-gradient(135deg,#1b3158,#142544);border-color:var(--blue);color:#fff; }
+    .tab-pane { display:none;flex-direction:column;gap:20px; } .tab-pane.active { display:flex; }
+    .lock-banner { background:rgba(56,189,248,.14);border:1px solid rgba(56,189,248,.4);color:#bae6fd;padding:10px 14px;border-radius:10px;font-size:.86rem; }
+    .decision-card { background:linear-gradient(145deg,#132038,#0d1628);border:1px solid var(--bd);border-radius:16px;padding:24px;display:grid;grid-template-columns:360px 1fr;gap:24px; }
+    .sig-box { background:rgba(7,13,25,.6);border:1px solid var(--bd);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:14px; }
+    .sig-bull .sig-title,.sig-bull .sc-num { color:var(--bull); } .sig-neutral .sig-title,.sig-neutral .sc-num { color:var(--neu); } .sig-bear .sig-title,.sig-bear .sc-num { color:var(--bear); }
+    .sig-title { font-size:1.6rem;font-weight:900; } .sc-num { font-size:3rem;font-weight:700;line-height:1; }
+    .conf-row { display:flex;gap:8px;flex-wrap:wrap; }
+    .pill { font-size:.78rem;font-weight:700;padding:4px 10px;border-radius:8px;border:1px solid var(--bd); }
+    .c-high,.g-low { background:rgba(34,197,94,.16);color:#86efac;border-color:rgba(34,197,94,.4); }
+    .c-med,.g-medium { background:rgba(250,204,21,.16);color:#fde047;border-color:rgba(250,204,21,.4); }
+    .c-low,.g-high { background:rgba(239,68,68,.18);color:#fca5a5;border-color:rgba(239,68,68,.45); }
+    .dim-grid { display:grid;grid-template-columns:1fr 1fr;gap:8px; }
+    .dim-item { background:rgba(19,30,51,.85);border-radius:8px;padding:8px 10px;font-size:.78rem; }
+    .dim-item b { display:block;font-size:1.05rem;color:#fff; }
+    .aux-grid { display:flex;flex-direction:column;gap:10px; }
+    .aux-box { background:rgba(15,23,42,.7);border:1px solid rgba(34,50,79,.85);border-left:3px solid var(--blue);border-radius:10px;padding:10px 14px;font-size:.9rem; }
+    .aux-box.etf { border-left-color:#22c55e;background:rgba(34,197,94,.08);color:#dcfce7;font-size:.85rem; }
+    .warn-box { background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.45);color:#fde68a;border-radius:10px;padding:10px 14px;font-size:.86rem;font-weight:700; }
+    .section-heading { font-size:1.06rem;font-weight:700;border-left:4px solid var(--blue);padding-left:10px; }
+    .bridge-grid,.tw-grid { display:grid;grid-template-columns:repeat(3,1fr);gap:14px; }
+    .metrics-grid-4 { display:grid;grid-template-columns:repeat(4,1fr);gap:14px; }
+    .metrics-grid-3 { display:grid;grid-template-columns:repeat(3,1fr);gap:14px; }
+    .metric-card,.tw-card,.bridge-card { background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px; }
+    .bridge-card { border-color:rgba(56,189,248,.35); }
+    .metric-header,.tw-card-top,.tw-price-row { display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap; }
+    .metric-name { font-weight:700;font-size:.95rem; } .metric-symbol { font-size:.74rem;color:#64748b; }
+    .date-chip { font-size:.68rem;color:var(--mu);background:rgba(15,23,42,.8);border:1px solid var(--bd);padding:2px 6px;border-radius:6px; }
+    .metric-price,.tw-price { font-size:1.38rem;font-weight:700; } .unit { font-size:.74rem;color:#64748b; }
+    .metric-change { font-size:.85rem;font-weight:700;padding:3px 8px;border-radius:8px;width:fit-content; }
+    .tw-up { color:var(--up);background:rgba(255,77,90,.14); } .tw-down { color:var(--dn);background:rgba(0,208,132,.14); } .tw-flat { color:var(--mu); }
+    .ma-grid { display:grid;grid-template-columns:1fr 1fr;gap:8px;border-top:1px solid var(--bd);padding-top:10px;font-size:.8rem; }
+    .ma-item { background:rgba(7,13,25,.5);border-radius:8px;padding:6px 10px;display:flex;justify-content:space-between; }
+    .rsi-tag { padding:1px 6px;border-radius:6px;font-size:.74rem; } .rsi-hot { background:rgba(255,77,90,.2);color:#ff7a84; } .rsi-cold { background:rgba(0,208,132,.2);color:#4ade80; } .rsi-mid { background:rgba(56,189,248,.18);color:#7dd3fc; }
+    .chart-card { background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:18px; }
+    .chart-wrap { height:300px;position:relative;margin-top:10px; }
+    .news-grid { display:grid;grid-template-columns:1fr 1fr;gap:16px; }
+    .news-column { background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px; }
+    .news-item { background:rgba(7,13,25,.5);border:1px solid rgba(34,50,79,.75);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:5px; }
+    .news-top { display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap; }
+    .news-badges { display:inline-flex;gap:6px;align-items:center; }
+    .news-badge { font-size:.74rem;font-weight:700;padding:2px 7px;border-radius:6px; }
+    .tag-bull { background:rgba(255,77,90,.18);color:#ff6b76; } .tag-bear { background:rgba(0,208,132,.18);color:#34d399; } .tag-neutral { background:rgba(148,163,184,.16);color:#cbd5e1; }
+    .merge-pill { font-size:.7rem;padding:2px 6px;border-radius:6px;background:rgba(56,189,248,.16);color:#7dd3fc; }
+    .news-meta { font-size:.73rem;color:#64748b; } .news-link { color:var(--tx);text-decoration:none;font-size:.9rem; } .news-link:hover { color:var(--blue);text-decoration:underline; }
+    details.history-panel { background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px; }
+    details.history-panel summary { cursor:pointer;font-weight:700;font-size:1.04rem; }
+    .table-wrap { overflow-x:auto;margin-top:12px; }
+    table { width:100%;border-collapse:collapse;font-size:.84rem; }
+    th,td { padding:10px 12px;text-align:left;border-bottom:1px solid rgba(34,50,79,.7);white-space:nowrap; }
+    th { background:rgba(7,13,25,.65);color:var(--mu); }
+    footer { text-align:center;font-size:.78rem;color:#64748b;border-top:1px solid var(--bd);padding-top:16px; }
+    @media(max-width:1100px){ .decision-card,.metrics-grid-4,.metrics-grid-3,.bridge-grid,.tw-grid,.news-grid{ grid-template-columns:1fr; } }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header class="top-bar">
-      <div class="brand-title">
-        <div class="brand-dot"></div>
-        <div>
-          <h1>台股盤前 × 美股科技 多空推演儀表板</h1>
-          <div class="brand-sub">台美橋樑指標 × 過熱溫度計 × 重大事件倒數 × 歷史建冊回測</div>
-        </div>
-      </div>
-      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-        <a href="holdings_radar.html" style="color:#22c55e;text-decoration:none;font-weight:700;border:1px solid #22c55e;padding:7px 14px;border-radius:10px">🎯 持股低檔買點雷達 ➜</a>
-        <div class="update-badge">
-          資料更新時間：<strong class="mono">2026-12-21 03:06:17</strong>（台灣時間）
-        </div>
-      </div>
-    </header>
+<div class="container">
+  <header class="top-bar">
+    <div class="brand">
+      <h1>台股盤前 × 美股科技 多空推演儀表板</h1>
+      <span class="mode-pill">盤前模式（08:30 前鎖定快照）</span>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <a class="radar-btn" href="holdings_radar.html">🎯 持股低檔買點雷達 ➜</a>
+      <div class="update-badge">更新：<strong class="mono">2026-12-21 03:13:27</strong>（僅採近 48 小時新聞）</div>
+    </div>
+  </header>
 
-    <!-- 重大事件倒數雷達 -->
-    <section class="events-bar">
-      <div class="events-label">📅 未來重大事件倒數雷達（結算日 · 非農 · 龍頭財報 · 總經）</div>
-      <div class="events-list"><div class="event-chip ev-normal"><span class="ev-days mono">D-11</span><span class="ev-cat">[總經]</span><span class="ev-title">美國非農就業報告 (NFP) 公布</span><span class="ev-date mono">2027-01-01</span></div><div class="event-chip ev-normal"><span class="ev-days mono">D-23</span><span class="ev-cat">[總經]</span><span class="ev-title">美國 12 月 CPI 消費者物價指數公布</span><span class="ev-date mono">2027-01-13</span></div><div class="event-chip ev-normal"><span class="ev-days mono">D-24</span><span class="ev-cat">[財報]</span><span class="ev-title">台積電 (TSM) 財報法說</span><span class="ev-date mono">2027-01-14</span></div><div class="event-chip ev-normal"><span class="ev-days mono">D-30</span><span class="ev-cat">[期權]</span><span class="ev-title">台指期貨／選擇權月結算日</span><span class="ev-date mono">2027-01-20</span></div><div class="event-chip ev-normal"><span class="ev-days mono">D-37</span><span class="ev-cat">[央行]</span><span class="ev-title">聯準會 FOMC 利率決策會議（台灣時間隔日凌晨）</span><span class="ev-date mono">2027-01-27</span></div></div>
+  <section class="events-bar">
+    <div style="font-size:.82rem;font-weight:700;color:var(--blue)">📅 未來重大事件倒數雷達</div>
+    <div class="events-list"><div class="event-chip ev-normal"><span class="ev-days mono">D-11</span><span class="ev-cat">[總經]</span><span>美國非農就業 (NFP)</span><span class="ev-date mono">2027-01-01</span></div><div class="event-chip ev-normal"><span class="ev-days mono">D-23</span><span class="ev-cat">[總經]</span><span>美國 12 月 CPI 消費者物價指數公布</span><span class="ev-date mono">2027-01-13</span></div><div class="event-chip ev-normal"><span class="ev-days mono">D-24</span><span class="ev-cat">[財報]</span><span>台積電財報法說</span><span class="ev-date mono">2027-01-14</span></div><div class="event-chip ev-normal"><span class="ev-days mono">D-30</span><span class="ev-cat">[期權]</span><span>台指期／選擇權月結算日</span><span class="ev-date mono">2027-01-20</span></div><div class="event-chip ev-normal"><span class="ev-days mono">D-37</span><span class="ev-cat">[央行]</span><span>聯準會 FOMC 利率決策會議（台灣時間隔日凌晨）</span><span class="ev-date mono">2027-01-27</span></div></div>
+  </section>
+
+  <nav class="main-tabs">
+    <button class="main-tab-btn active" id="tabBtnTw" onclick="switchTab('tw')">🇹🇼 台股盤前決策（61 分 · 偏多）</button>
+    <button class="main-tab-btn" id="tabBtnTech" onclick="switchTab('tech')">🇺🇸 美股科技多空（63 分 · 偏多）</button>
+  </nav>
+
+  <!-- ==================== 台股盤前分頁 ==================== -->
+  <main class="tab-pane active" id="pane-tw">
+    
+    <section class="decision-card">
+      <div class="sig-box sig-bull">
+        <div>
+          <div style="font-size:.78rem;color:var(--mu)">台股盤前正式結論</div>
+          <div class="sig-title">偏多</div>
+        </div>
+        <div style="display:flex;align-items:baseline;gap:8px">
+          <span class="sc-num mono">61</span><span style="color:#64748b">/ 100 分</span>
+        </div>
+        <div class="conf-row">
+          <span class="pill c-med">信心度：中</span>
+          <span class="pill g-high">🌍 高風險（地緣衝突警戒）</span>
+        </div>
+        <div class="dim-grid mono">
+          <div class="dim-item">隔夜先行 (40%)<b>72.4 分</b></div>
+          <div class="dim-item">台股籌碼 (25%)<b>46.5 分</b></div>
+          <div class="dim-item">技術位階 (20%)<b>29.0 分</b></div>
+          <div class="dim-item">財經新聞 (15%)<b>96.4 分</b></div>
+        </div>
+      </div>
+
+      <div class="aux-grid">
+        
+        <div class="aux-box"><strong>1. 預期開盤跳空區間：</strong><span class="mono" style="font-weight:700;color:#38bdf8">+1.12% ~ +1.72%</span></div>
+        <div class="aux-box"><strong>2. 偏多理由：</strong>隔夜 TSM ADR -0.56%（溢價 +10.62%）、費半 +0.14%，外資現貨買超 +207.7 億。<br><strong>　 偏空／風險理由：</strong>外資台指期未平倉淨空單 -104,631 口（單日 -2,883 口），地緣風險為「高風險（地緣衝突警戒）」。</div>
+        <div class="aux-box"><strong>3. 訊號失效條件：</strong>若開盤後跌破昨日加權收盤 38,437 點、或盤中電子盤 NQ=F 翻黑逾 0.5% 且外資期貨空單續增，則偏多訊號失效。</div>
+        <div class="aux-box etf"><strong>4. 持倉區隔提示：</strong>本訊號僅供短線盤勢觀察，不應直接推翻長期 ETF（如 0050/006208/00646）定期定額配置。</div>
+      </div>
     </section>
 
-    <!-- 頂部雙分頁導覽列 -->
-    <nav class="main-tabs" aria-label="市場分頁切換">
-      <button class="main-tab-btn active" id="tabBtnTw" onclick="switchMainTab('tw')">
-        <span>🇹🇼 台股盤前多空</span>
-        <span class="tab-pill pill-bull mono">64 分 【偏多看待】</span>
-      </button>
-      <button class="main-tab-btn" id="tabBtnTech" onclick="switchMainTab('tech')">
-        <span>🇺🇸 美股科技多空</span>
-        <span class="tab-pill pill-neutral mono">53 分 【中性震盪】</span>
-      </button>
-    </nav>
-
-    <!-- ==================== 分頁一：台股盤前多空 ==================== -->
-    <main class="tab-pane active" id="pane-tw">
-      
-        <section class="hero-panel">
-          <div class="signal-box signal-bull">
-            <div class="signal-header">
-              <div class="traffic-light" title="綠色燈號"></div>
-              <div>
-                <div class="signal-caption">今日盤勢趨勢判定（綠色燈號）</div>
-                <div class="signal-title">【偏多看待】</div>
-              </div>
-            </div>
-            <div class="score-display">
-              <span class="score-num mono">64</span>
-              <span class="score-max mono">/ 100 分</span>
-            </div>
-            <div class="gauge-wrap">
-              <div class="gauge-bar"></div>
-              <div class="gauge-marker" style="left: 64%;"></div>
-              <div class="gauge-labels mono"><span>0 偏空警戒</span><span>40 震盪</span><span>60 偏多</span><span>100</span></div>
-            </div>
-            <div class="factor-breakdown">
-              <div class="factor-item"><div class="factor-name">美股先行指標 (60%)</div><div class="factor-val mono">60.7 <span class="unit">分</span></div></div>
-              <div class="factor-item"><div class="factor-name">綜合新聞情緒 (40%)</div><div class="factor-val mono">75.0 <span class="unit">分</span></div></div>
-            </div>
-            <div class="status-pills">
-              <div class="geo-status-bar geo-medium"><span>🌍 地緣雷達</span><strong>中度警戒（留意地緣波動）</strong></div>
-              <div class="geo-status-bar oh-calm"><span>🔥 短線溫度計</span><strong>溫度健康（無明顯追高過熱）</strong></div>
-            </div>
-          </div>
-          <div class="summary-box">
-            <h2 class="section-heading">今日台股盤前推演摘要</h2>
-            <ul class="summary-list"><li><span class="bullet-title">昨夜美股與台美橋樑傳導：</span><span class="bullet-text">TSM ADR 收 355.06 美元（-0.56%），換算台積電理論價 2,350.7 元，溢價率 +10.62%（較前日收斂 2.48 個百分點）；費半 +0.14%、那指 +1.92%、標普 +1.46%。台指期夜盤（TXFA7-M）報 39,571 點（+2.17%，較加權現貨價差 +1,134 點）。美元兌台幣報 33.103（高於月線（台幣偏貶，留意匯出）），^VIX 收 17.39（-14.67%）。</span></li>
-<li><span class="bullet-title">財經新聞與地緣政治雷達：</span><span class="bullet-text">財經新聞 20 則中 [利多] 16 則、[利空] 2 則（100.0 分）；地緣政治評級【中度警戒（留意地緣波動）】（原油 -1.01%、黃金 -1.52%）。</span></li>
-<li><span class="bullet-title">加權指數均線位階與短線過熱溫度：</span><span class="bullet-text">台灣加權指數（^TWII）收 38,437.38 點（+0.44%），支撐：5 日線 (MA5) 37,340.27；壓力：20 日月線 (MA20) 38,970.00、60 日季線 (MA60) 43,281.68；14 日 RSI 為 45.2。 短線過熱檢測：【溫度健康（無明顯追高過熱）】。</span></li>
-<li><span class="bullet-title">風險提示與免責聲明：</span><span class="bullet-text">今日台股盤前指數 64 分 【偏多看待】（美股先行 60.7 × 60% ＋ 綜合新聞 75.0 × 40%）。以上僅供量化指標與市場情緒參考，非投資建議或獲利保證。</span></li></ul>
-          </div>
-        </section>
-        
-
-      
     <section class="section-block">
-      <div class="section-top">
-        <h2 class="section-heading">台美傳導橋樑指標（決定開盤跳空與外資動向）</h2>
-        <span class="legend-hint">TSM ADR 折溢價率 × 台指期夜盤價差 × 台幣月線位階</span>
-      </div>
+      <h2 class="section-heading">台股籌碼面與台美橋樑指標（TWSE ＋ TAIFEX ＋ TSM ADR）</h2>
       <div class="bridge-grid">
         <div class="bridge-card">
-          <div class="bridge-top">
-            <span class="bridge-title">TSM ADR 換算台股理論價 & 折溢價</span>
-            <span class="date-chip">1 ADR = 5 股</span>
-          </div>
-          <div class="bridge-val mono">2,350.7 <span class="unit">元（2330 收 2,125）</span></div>
-          <div class="metric-change mono tw-up">溢價率 +10.62%</div>
-          <div class="bridge-note">較前日 收斂 2.48%pt</div>
+          <div class="metric-name">TWSE 三大法人現貨買賣超</div>
+          <div class="metric-symbol">資料日：2026-12-18</div>
+          <div style="font-weight:700;color:#e0f2fe" class="mono">外資 +207.7 億｜投信 -10.8 億｜合計 +214.7 億</div>
         </div>
-
         <div class="bridge-card">
-          <div class="bridge-top">
-            <span class="bridge-title">台指期夜盤（盤後）</span>
-            <span class="date-chip mono">TXFA7-M</span>
-          </div>
-          <div class="bridge-val mono">39,571 <span class="unit">點</span></div>
-          <div class="metric-change mono tw-up">▲ +2.17% (+842)</div><div class="bridge-note">與加權現貨價差：<strong class="mono">+1,134 點 (+2.95%)</strong></div>
+          <div class="metric-name">TAIFEX 外資台指期未平倉</div>
+          <div class="metric-symbol">資料日：2026-12-18</div>
+          <div style="font-weight:700;color:#e0f2fe" class="mono">外資淨口數 -104,631 口（單日 -2,883 口）</div>
         </div>
-
         <div class="bridge-card">
-          <div class="bridge-top">
-            <span class="bridge-title">美元兌台幣（TWD=X）月線位階</span>
-            <span class="date-chip mono">MA20: 33.000</span>
-          </div>
-          <div class="bridge-val mono">33.103 <span class="unit">TWD</span></div>
-          <div class="metric-change mono tw-up">+0.01% (+0.004)</div>
-          <div class="bridge-note">高於月線（台幣偏貶，留意匯出）</div>
+          <div class="metric-name">TSM ADR 隱含價 & 台指期夜盤</div>
+          <div class="metric-symbol">1 ADR = 5 股台積電</div>
+          <div class="mono" style="font-weight:700">換算 2,350.7 元（溢價 +10.62%）｜夜盤 39,571 點（+2.17%）</div>
         </div>
       </div>
     </section>
-    
 
-      <section class="section-block">
-        <div class="section-top">
-          <h2 class="section-heading">昨夜美股、匯率與避險商品先行指標</h2>
-          <span class="legend-hint">報價配色採台股習慣：<span style="color: var(--tw-up); font-weight: 700;">紅漲</span> ／ <span style="color: var(--tw-down); font-weight: 700;">綠跌</span></span>
-        </div>
-        <div class="metrics-grid-4">
-                <div class="metric-card">
-                    <div class="metric-header">
-                        <div>
-                            <div class="metric-name">台積電 ADR</div>
-                            <div class="metric-symbol">TSM · 權值王領先指標</div>
-                        </div>
-                        <span class="date-chip">2026-12-18</span>
-                    </div>
-                    <div class="metric-price mono">355.06 <span class="unit">USD</span></div>
-                    <div class="metric-change mono tw-down">
-                        <span>▼ -0.56%</span>
-                        <span class="diff-pts">(-2.01)</span>
-                    </div>
-                </div>
-                
-                <div class="metric-card">
-                    <div class="metric-header">
-                        <div>
-                            <div class="metric-name">費城半導體指數</div>
-                            <div class="metric-symbol">^SOX · 全球半導體風向球</div>
-                        </div>
-                        <span class="date-chip">2026-12-18</span>
-                    </div>
-                    <div class="metric-price mono">10,194.41 <span class="unit">點</span></div>
-                    <div class="metric-change mono tw-up">
-                        <span>▲ +0.14%</span>
-                        <span class="diff-pts">(+14.38)</span>
-                    </div>
-                </div>
-                
-                <div class="metric-card">
-                    <div class="metric-header">
-                        <div>
-                            <div class="metric-name">那斯達克指數</div>
-                            <div class="metric-symbol">^IXIC · 美國科技股指標</div>
-                        </div>
-                        <span class="date-chip">2026-12-18</span>
-                    </div>
-                    <div class="metric-price mono">24,888.18 <span class="unit">點</span></div>
-                    <div class="metric-change mono tw-up">
-                        <span>▲ +1.92%</span>
-                        <span class="diff-pts">(+468.00)</span>
-                    </div>
-                </div>
-                
-                <div class="metric-card">
-                    <div class="metric-header">
-                        <div>
-                            <div class="metric-name">標普 500 指數</div>
-                            <div class="metric-symbol">^GSPC · 美股大盤基準</div>
-                        </div>
-                        <span class="date-chip">2026-12-18</span>
-                    </div>
-                    <div class="metric-price mono">7,301.33 <span class="unit">點</span></div>
-                    <div class="metric-change mono tw-up">
-                        <span>▲ +1.46%</span>
-                        <span class="diff-pts">(+104.73)</span>
-                    </div>
-                </div>
-                
-                <div class="metric-card">
-                    <div class="metric-header">
-                        <div>
-                            <div class="metric-name">VIX 恐慌指數</div>
-                            <div class="metric-symbol">^VIX · 市場波動避險情緒</div>
-                        </div>
-                        <span class="date-chip">2026-12-18</span>
-                    </div>
-                    <div class="metric-price mono">17.39 <span class="unit">點</span></div>
-                    <div class="metric-change mono tw-down">
-                        <span>▼ -14.67%</span>
-                        <span class="diff-pts">(-2.99)</span>
-                    </div>
-                </div>
-                
-                <div class="metric-card">
-                    <div class="metric-header">
-                        <div>
-                            <div class="metric-name">美元兌台幣匯率</div>
-                            <div class="metric-symbol">TWD=X · 升值利外資匯入</div>
-                        </div>
-                        <span class="date-chip">2026-12-20</span>
-                    </div>
-                    <div class="metric-price mono">33.103 <span class="unit">TWD</span></div>
-                    <div class="metric-change mono tw-up">
-                        <span>▲ +0.01%</span>
-                        <span class="diff-pts">(+0.004)</span>
-                    </div>
-                </div>
-                
-                <div class="metric-card">
-                    <div class="metric-header">
-                        <div>
-                            <div class="metric-name">WTI 原油期貨</div>
-                            <div class="metric-symbol">CL=F · 地緣衝突與通膨溫度計</div>
-                        </div>
-                        <span class="date-chip">2026-12-18</span>
-                    </div>
-                    <div class="metric-price mono">80.69 <span class="unit">USD</span></div>
-                    <div class="metric-change mono tw-down">
-                        <span>▼ -1.01%</span>
-                        <span class="diff-pts">(-0.82)</span>
-                    </div>
-                </div>
-                
-                <div class="metric-card">
-                    <div class="metric-header">
-                        <div>
-                            <div class="metric-name">黃金期貨</div>
-                            <div class="metric-symbol">GC=F · 國際資金避險指標</div>
-                        </div>
-                        <span class="date-chip">2026-12-18</span>
-                    </div>
-                    <div class="metric-price mono">3,677.90 <span class="unit">USD</span></div>
-                    <div class="metric-change mono tw-down">
-                        <span>▼ -1.52%</span>
-                        <span class="diff-pts">(-56.70)</span>
-                    </div>
-                </div>
-                </div>
-      </section>
-
-      <section class="section-block">
-        <div class="section-top">
-          <h2 class="section-heading">台股基準標的與近 3 個月技術位階（MA5 / MA20 / MA60 / 14 日 RSI）</h2>
-          <span class="legend-hint">均線與 RSI 採近 6 個月完整日線計算，確保近 3 個月數值無斷層</span>
-        </div>
-        <div class="tw-grid">
-                <div class="tw-card">
-                    <div class="tw-card-top">
-                        <div>
-                            <div class="metric-name">台灣加權指數 <span class="sym-inline">^TWII</span></div>
-                            <div class="metric-symbol">最新交易日：2026-12-18</div>
-                        </div>
-                        <span class="trend-tag trend-mix">均線糾結整理</span>
-                    </div>
-                    <div class="tw-price-row">
-                        <div class="tw-price mono">38,437.38 <span class="unit">點</span></div>
-                        <div class="metric-change mono tw-up">▲ +0.44% (+170.15)</div>
-                    </div>
-                    <div class="ma-grid mono">
-                        <div class="ma-item"><span class="ma-label">MA5 週線</span><span class="ma-val">37,340.27</span></div>
-                        <div class="ma-item"><span class="ma-label">MA20 月線</span><span class="ma-val">38,970.00</span></div>
-                        <div class="ma-item"><span class="ma-label">MA60 季線</span><span class="ma-val">43,281.68</span></div>
-                        <div class="ma-item"><span class="ma-label">14 日 RSI</span><span class="ma-val"><span class="rsi-tag rsi-mid">45.2 中性</span></span></div>
-                    </div>
-                </div>
-                
-                <div class="tw-card">
-                    <div class="tw-card-top">
-                        <div>
-                            <div class="metric-name">台積電 <span class="sym-inline">2330.TW</span></div>
-                            <div class="metric-symbol">最新交易日：2026-12-18</div>
-                        </div>
-                        <span class="trend-tag trend-mix">均線糾結整理</span>
-                    </div>
-                    <div class="tw-price-row">
-                        <div class="tw-price mono">2,125.00 <span class="unit">元</span></div>
-                        <div class="metric-change mono tw-up">▲ +1.67% (+35.00)</div>
-                    </div>
-                    <div class="ma-grid mono">
-                        <div class="ma-item"><span class="ma-label">MA5 週線</span><span class="ma-val">2,057.00</span></div>
-                        <div class="ma-item"><span class="ma-label">MA20 月線</span><span class="ma-val">2,148.75</span></div>
-                        <div class="ma-item"><span class="ma-label">MA60 季線</span><span class="ma-val">2,303.33</span></div>
-                        <div class="ma-item"><span class="ma-label">14 日 RSI</span><span class="ma-val"><span class="rsi-tag rsi-mid">46.9 中性</span></span></div>
-                    </div>
-                </div>
-                
-                <div class="tw-card">
-                    <div class="tw-card-top">
-                        <div>
-                            <div class="metric-name">元大台灣50 <span class="sym-inline">0050.TW</span></div>
-                            <div class="metric-symbol">最新交易日：2026-12-18</div>
-                        </div>
-                        <span class="trend-tag trend-mix">均線糾結整理</span>
-                    </div>
-                    <div class="tw-price-row">
-                        <div class="tw-price mono">90.00 <span class="unit">元</span></div>
-                        <div class="metric-change mono tw-up">▲ +0.06% (+0.05)</div>
-                    </div>
-                    <div class="ma-grid mono">
-                        <div class="ma-item"><span class="ma-label">MA5 週線</span><span class="ma-val">87.70</span></div>
-                        <div class="ma-item"><span class="ma-label">MA20 月線</span><span class="ma-val">91.76</span></div>
-                        <div class="ma-item"><span class="ma-label">MA60 季線</span><span class="ma-val">101.07</span></div>
-                        <div class="ma-item"><span class="ma-label">14 日 RSI</span><span class="ma-val"><span class="rsi-tag rsi-mid">45.0 中性</span></span></div>
-                    </div>
-                </div>
-                </div>
-      </section>
-
-      <section class="section-block">
-        <div class="section-top">
-          <h2 class="section-heading">台股與台積電 ADR 近 3 個月互動走勢對照圖</h2>
-          <span class="legend-hint">點擊圖例可顯示／隱藏均線，滑鼠移至曲線上方可檢視精確數值</span>
-        </div>
-        <div class="charts-grid">
-          <div class="chart-card">
-            <div class="chart-header"><div><div class="chart-title">^TWII 台灣加權指數與均線走勢</div><div class="chart-sub">收盤價搭配 MA5、MA20、MA60</div></div></div>
-            <div class="chart-canvas-wrap"><canvas id="twiiMaChart"></canvas></div>
-          </div>
-          <div class="chart-card">
-            <div class="chart-header">
-              <div><div class="chart-title">^TWII 加權指數 vs TSM 台積電 ADR 對照</div><div class="chart-sub" id="compareSubText">雙軸價格對照：左軸 ^TWII（點）、右軸 TSM（美元）</div></div>
-              <div class="toggle-group">
-                <button class="toggle-btn active" id="btnDualAxis" onclick="switchCompareMode('dual')">雙軸價格</button>
-                <button class="toggle-btn" id="btnNormPct" onclick="switchCompareMode('pct')">累積漲跌幅 %</button>
-              </div>
-            </div>
-            <div class="chart-canvas-wrap"><canvas id="compareChart"></canvas></div>
-          </div>
-        </div>
-      </section>
-
-      <section class="section-block">
-        <div class="section-top">
-          <h2 class="section-heading">國際與台股財經新聞情緒掃描（中英文各最新 10 則）</h2>
-          <div class="news-controls" data-control-group="fin">
-            <button class="filter-btn active" onclick="filterNews('fin', 'all', this)">全部（20）</button>
-            <button class="filter-btn" onclick="filterNews('fin', 'bull', this)">[利多]（16）</button>
-            <button class="filter-btn" onclick="filterNews('fin', 'bear', this)">[利空]（2）</button>
-            <button class="filter-btn" onclick="filterNews('fin', 'neutral', this)">[中性]（2）</button>
-          </div>
-        </div>
-        <div class="news-grid">
-          <div class="news-column">
-            <div class="news-col-header"><div class="news-col-title">中文財經焦點（Google News 台灣）</div><span class="date-chip">最新 10 則</span></div>
-            <div class="news-list">
-                <article class="news-item" data-group="fin" data-sentiment="bull">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-bull">[利多]</span></div>
-                        <span class="news-meta">經濟日報 · <span class="mono">2026-12-19 16:00</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMiWkFVX3lxTE1JT05OaEUxbGd2bHNfMVZnbGFTSGdUSXlSME5Mc1l3QXlKWGM2eWlnLU5wUF9IRC1QbUpDQnpmYmtZYVJUSVNnWUtad0p0ZmtDNWcyYzhtOVNrZ9IBX0FVX3lxTE1yUHhKYm0waExFUXk3TmVSbGk3WjlaaWV1UHYwWGszZWxOcFhnTU9DMkU3dENBMWhLbWluUHBQNnBTWVFhTjZEVkxEQmY3MkdhZUd4dmhvb3JuVE50SUs4?oc=5" target="_blank" rel="noopener noreferrer">費半狂飆5.99%點火！台股強彈逾1200點重返38K 台積電躍過5日線</a>
-                </article>
-                
-
-                <article class="news-item" data-group="fin" data-sentiment="bull">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-bull">[利多]</span></div>
-                        <span class="news-meta">三立新聞 · <span class="mono">2026-12-19 00:23</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMiSEFVX3lxTE5WUWpaTWZqQlBWZ252dEhBMWhjblU3UkUwanFOZ3pvY0o3YVZkUU9nWm9YOEJMQ3JaQ2duSEliUUhRRUxpQWFBc9IBTEFVX3lxTE03M0VueUZGajBuVFM2eE1fYTRROUhxVmo4eUdmdFcyYWpLbW1HbE5HZjJVZ0tzWVNaNEpldDZ6TUNXSEdpQmJBdUluVUU?oc=5" target="_blank" rel="noopener noreferrer">快訊／道瓊飆逾700點！台指期夜盤大漲756點衝39485　美光慘崩近10%</a>
-                </article>
-                
-
-                <article class="news-item" data-group="fin" data-sentiment="bear">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-bear">[利空]</span></div>
-                        <span class="news-meta">經濟日報 · <span class="mono">2026-12-18 23:03</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMiXEFVX3lxTE43M3gwNXhZZGM4ellydDVuYkJ5c0xQcF9KcUtqT0l1ZEZBSnBNcnY3QXpGMzBTYWtjTFFWNFlxZDExdXctUkxrLXdkXzNMaWhxakxoU0ZjalltcElo0gFiQVVfeXFMTXFCUmZ3bGFFcWczN1Q0LTRsVFZoVjRvcUhFY1lGaUdtdE9wVDkzbVR1aTVQQm84NzRjQnEzR2pJVUhndFdYTU10MmhScmxOandIYkdQUXIwb0tuSm4wX0EwVnc?oc=5" target="_blank" rel="noopener noreferrer">美股早盤／美光摔9%引爆賣壓 費半跌2% 分析師：科技股反彈恐曇花一現</a>
-                </article>
-                
-
-                <article class="news-item" data-group="fin" data-sentiment="bear">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-bear">[利空]</span></div>
-                        <span class="news-meta">ETtoday財經雲 · <span class="mono">2026-12-18 22:43</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMiUkFVX3lxTE5PVVVsRjVEdWp6Q0RJd1M3UnA0NTNjYVVKWnZNTWoybVkzU3RrOHZpVXM4akxEbkR1VDhWWDVhYmd2VVhQbklIMl84bGxmUHNrS3fSAVBBVV95cUxOR2tzeGREOWlNYVBfdVY2d01hd3B5Uzk2MXZWTWtNTVJmNDNRNXFqRDBDX2FVT1draVhxTGNVTmVQc1hEWWNlRGdNQUwxSjR5dg?oc=5" target="_blank" rel="noopener noreferrer">美光暴跌拖累美股！費半開盤跌近200點　台指期夜盤逆勢上漲</a>
-                </article>
-                
-
-                <article class="news-item" data-group="fin" data-sentiment="neutral">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-neutral">[中性]</span></div>
-                        <span class="news-meta">太報 TaiSounds · <span class="mono">2026-12-18 15:21</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMiXEFVX3lxTFBRenlya1h6U09HeWJtU2twNkRuQm41SFljeDdvQThhNFA1R3FTOWpQV0swVHlPcWZFQUhCQXp4eUJmemRDZmN6NmpSeE9KSXM2RXB0OUNZR2ZscVBi?oc=5" target="_blank" rel="noopener noreferrer">台股今爆兆元大量！39K及月線得而復失、收漲170點 台積電漲35元至2125元</a>
-                </article>
-                
-
-                <article class="news-item" data-group="fin" data-sentiment="bull">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-bull">[利多]</span></div>
-                        <span class="news-meta">Yahoo股市 · <span class="mono">2026-12-18 09:15</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMizAJBVV95cUxNWlpqb3IxZWZyVmp1NkFpek9CMTNGWXhrQzlKUm1JVEZDYlFUZGdBVDN4SFdTR2xtbjJTSWtTR0pHckkyMG51VUthejRkOTgwa2YyMzBRVVFaTjZHWS1OemNHZXVWZWRKU3ZmNnBPSnZUd2QxdGpuOTJTc0djekpIZzdhM29icW1GMFpfZWhYNWpBMV9yMHdnNzVNSVB6M1k1U2FoUDZTamtqYkw5UWxQcEpxaHZSZlFiMlU4eXNPZ1lnUjRhNmNJY0NqNWhZNFdkcnVmdGVRYU1KLWpJQXBEUW5pSmVQUUpkZzlycThwRmhBQWZkSUNmUUphZ3JlUmM5TzNlcjlMWm1JaTRBa3hxbi05X3g3VDZHbll0T29vQndIYmtrMy0yZUpBeDQtQnItd2xvbWxOWkdvZVJqakpvejlKdURuRl9OZURxTA?oc=5" target="_blank" rel="noopener noreferrer">台股重返3萬9！台積電衝上2160元 聯發科、日月光飆漲4%</a>
-                </article>
-                
-
-                <article class="news-item" data-group="fin" data-sentiment="bull">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-bull">[利多]</span></div>
-                        <span class="news-meta">三立新聞 · <span class="mono">2026-12-18 08:45</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMiS0FVX3lxTE5hd0lfRGZiQTA0OWE0ZXFydWp0VHl6N0lBSkpSTjZGcWJra0VjMW00SHdncDEyVWw3dUN1MVNSTjJDaUhtRnJKRm8tTQ?oc=5" target="_blank" rel="noopener noreferrer">【盤前】輝達飆近12%費半暴漲8.6%！台指夜盤噴1538點 台股拚重返4萬點</a>
-                </article>
-                
-
-                <article class="news-item" data-group="fin" data-sentiment="bull">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-bull">[利多]</span></div>
-                        <span class="news-meta">旺得富理財網 · <span class="mono">2026-12-18 08:22</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMiakFVX3lxTE1PbmNwek9ocERRcDQyTjZoZm9CLTljbmhDUTkxVGpCZXJBZ1JpZU5LanlUN2lVeXNuaV9VMWtVM25wdEtGQ0ZkeG9OWl94UG9SbzU4V2tyNU84NUU5T3M2cDRlck50Z3BWaHc?oc=5" target="_blank" rel="noopener noreferrer">美股大反攻輝達狂飆近12％ 費半噴逾8％ 台指期攻上40K 盤後美光「報」雷 - 國際</a>
-                </article>
-                
-
-                <article class="news-item" data-group="fin" data-sentiment="bull">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-bull">[利多]</span></div>
-                        <span class="news-meta">聚財網 · <span class="mono">2026-12-18 08:14</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMiTEFVX3lxTE1hWUd5TzQwaHdwWGstUWhXN0lMbENKdmdnRXRjTHdnV1RBMFpXSHluX1MzVGZ6Y1VyTjVENTVST1ZVQUZxSWNnR3JkTEk?oc=5" target="_blank" rel="noopener noreferrer">美股費半飆8%、台積電ADR漲7% 台股吹響續攻號角</a>
-                </article>
-                
-
-                <article class="news-item" data-group="fin" data-sentiment="bull">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-bull">[利多]</span></div>
-                        <span class="news-meta">中央社 CNA · <span class="mono">2026-12-18 07:58</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMiXkFVX3lxTFBpWTlsX1JnbFpyLTJYU25SLV8tU3kzbkNHWmc3QTdnXzBwRUktcHdYY1Vwa19nYzNZVEVlY09Ec1M4SjY3Zml0R3BHanZCVXlUQUFMazBUSDA0SkpnRmc?oc=5" target="_blank" rel="noopener noreferrer">美股費半飆8%、台積電ADR漲7% 台股吹響續攻號角| 證券</a>
-                </article>
-                </div>
-          </div>
-          <div class="news-column">
-            <div class="news-col-header"><div class="news-col-title">英文國際焦點（Google News 美國）</div><span class="date-chip">最新 10 則</span></div>
-            <div class="news-list">
-                <article class="news-item" data-group="fin" data-sentiment="bull">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-bull">[利多]</span></div>
-                        <span class="news-meta">TipRanks · <span class="mono">2026-12-20 22:55</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMid0FVX3lxTE5LeTZHSGpfNHZyRERwS1N5bDBXS0JqaENZenZXTG9fNWk5QWFjU2lhdFk4c2FpY3p0em0wX0FYX25Ha1FqSDJKRHE0N2lNeHc3cVIxT3hENG1UQkczbG14Tm9IV2c3R1B5ZlhiMzZTR1dYM1dQNllr?oc=5" target="_blank" rel="noopener noreferrer">Market Currents: Rebound and Determined</a>
-                </article>
-                
-
-                <article class="news-item" data-group="fin" data-sentiment="bull">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-bull">[利多]</span></div>
-                        <span class="news-meta">Seeking Alpha · <span class="mono">2026-12-20 22:19</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMiigFBVV95cUxNZkFMRTB2bUxVNDRUUTdCZ0d6YTdTZjVuVDlubkVWTzd6R0VOWmU4eXppLUZFekhtX0ExUHRFTGdoekRDLUNFaU9WRndkYUZTWVZ1NTI4Y0E2MEdBOEQ0elJ4OFJKVkN2a19ReHpyUzd3SWFUa3gtV2FPR2ZUR19NWVdpOXJWWnFFcmc?oc=5" target="_blank" rel="noopener noreferrer">This December Rally Has One Major Problem (NASDAQ:SOXX)</a>
-                </article>
-                
-
-                <article class="news-item" data-group="fin" data-sentiment="bull">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-bull">[利多]</span></div>
-                        <span class="news-meta">뉴스웍스 · <span class="mono">2026-12-20 13:05</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMibEFVX3lxTE9wbHdJcFlTMW1obWw1NkdTQ3Y2TTVHRFJTZXpXb3BNZm4teG52SWx1cERlUWpuN1FSWFgtMVZ6ZkVMdllKdmFNa2ZoVkJnUjJVeGtWdUtLMF9PbkpFZGhHNFBMWkNGN2tmS2xoZg?oc=5" target="_blank" rel="noopener noreferrer">[Weekly Market Outlook] Focus on U.S. Inflation and South Korean Semiconductor Exports …Will the year-end Santa rally continue</a>
-                </article>
-                
-
-                <article class="news-item" data-group="fin" data-sentiment="neutral">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-neutral">[中性]</span></div>
-                        <span class="news-meta">Yahoo Finance · <span class="mono">2026-12-20 07:50</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMirAFBVV95cUxQOUl2SjJwcHh2UHhjTjFvSmYxa0tUM3dJbGZrSGlHMF9meGp0MXgwcnotczB5RkgyVTdVcHVURVlhZFBMaXppLW0xXzUwU1ZyaVdhUFZJaE5RckE3WGZ1Z0dsZnBtWm5XbXRkelZ6QjVIal9uZWQ0NnRnN2JGUW1kaGk5TTZjb2pTaHdIaHhNZ250enRwZExmZ3NxQ2xtZldrMnBYb2h6N24yWGJS?oc=5" target="_blank" rel="noopener noreferrer">Semiconductor Stocks Are Historically Cheap. Here Are the Top 5 to Buy for 2027, According to Select Wall Street Analysts.</a>
-                </article>
-                
-
-                <article class="news-item" data-group="fin" data-sentiment="bull">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-bull">[利多]</span></div>
-                        <span class="news-meta">The Business Times · <span class="mono">2026-12-19 08:19</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMi0AFBVV95cUxQOWEtdlpGclBkSmJ0Uk84ZFhsVXhUbjBIdXFaS25OQnpseVlEMnRodDBOSnlaZGFpN0I0WXFLYm4wUHNWTkwtUjduTVhUQXhUX3RZTGtQZk5vOElNenJ3eEhLWHl5dGtiLWotSERsdmNLRmJZNzNfTUtWYzBUWk1Fci01RkZjN2lCWHlZUTBOb0N6SmpmMXg3TXU4VjRuYTQxQnFLa1cxRHh2dDNjODZHZktzU3pzVEtPLWNqejFoOEx3TWlCVVYtTmlhWVlWYTVx?oc=5" target="_blank" rel="noopener noreferrer">US stocks close higher for third day but Micron weighs on chip rally</a>
-                </article>
-                
-
-                <article class="news-item" data-group="fin" data-sentiment="bull">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-bull">[利多]</span></div>
-                        <span class="news-meta">US News Money · <span class="mono">2026-12-18 19:56</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMizgFBVV95cUxQVWhPRnllaFdXT0tveTlXUkk4ZUxjUHVRWHU3UWdtTjJFMzd6OGZoRmVvWnFQWnpuN2pyZmkzcmkzUnJXN3E2LWkyWnh1bll5eEZ1ZjNoR1E1bVpDY3Z0eFFXaFVkR3o0UXRPajJNQ01Pb0VoSk5LRUhxb1NtVl9UZU9MRUxqX1pvWElMV21rLXhrVXJmTDZPSE1lNEptYmQyR1A4OUpHeVF5Ykl1ak9FaDdObHd3MHVmYXc4dTVmUFVTeVhzX0gwckhMOVZpQQ?oc=5" target="_blank" rel="noopener noreferrer">US Stock Futures Dip as Chip Rally Pauses; Micron, Nike Slide After Results</a>
-                </article>
-                
-
-                <article class="news-item" data-group="fin" data-sentiment="bull">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-bull">[利多]</span></div>
-                        <span class="news-meta">Reuters · <span class="mono">2026-12-18 18:55</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMitgFBVV95cUxOZk4tZkxOY3IxdlFSRjk5M2w2ZnlYRzY1ZGlhUkZmajFLcTV5bjFwcnZCYmlLUmduWjZoUUY2Rm9teVBMZXFBdi1FdnNvNkdCZkc1bUt3R2w1NXBPRVVhaUh0T1AyVW9SV2N5MjRlV2pGODlTNjB1eGtEbEVGalpLOUduLXBBTGZoTlpTajhESlNsTVYzYXRSWnZZR3JWYWFpM21naS1UakZOdGc1eUtMeGFpQURyUQ?oc=5" target="_blank" rel="noopener noreferrer">Stocks close higher for third day but Micron weighs on chip rally</a>
-                </article>
-                
-
-                <article class="news-item" data-group="fin" data-sentiment="bull">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-bull">[利多]</span></div>
-                        <span class="news-meta">Yahoo Finance · <span class="mono">2026-12-18 10:31</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMikwFBVV95cUxQTi1Md3p3cnRBV0NueEJNcnZ5MUNhZnl4YTREYTBrellwRi14bGYwcXZBNWVvVFFZeFNpNU0yM1RZZVVCQnc5eE5QOUpyb2c3TFkzdzNpQ1FJOF9iOXA5UlJmTXAwVXBIZ01NblJuUTc2VkxtUk8wSnNhUW9RM3F0OGR5REU5UkNsX3FEY0h3X0cyOHc?oc=5" target="_blank" rel="noopener noreferrer">Tom Lee Says Wall Street’s Buyer Strike Is ‘Largely Over’ As Chip Stocks Post Best 2-Day Rally In 24 Years — Warns Against Playing Defense</a>
-                </article>
-                
-
-                <article class="news-item" data-group="fin" data-sentiment="bull">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-bull">[利多]</span></div>
-                        <span class="news-meta">The Economic Times · <span class="mono">2026-12-17 05:19</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMi4AFBVV95cUxQdDYyY3NaeUlRLXZoMnNiWm1ER2NjQ0pwSmVXVGdOT0ZoajBVald2Y2M3bS0tWkN5MXJWZDhlSGxpOFF3QzVZMnpZUGJ5M2N5VTVuN09DWGxid3pqbWhYWDIyLXRpTDFleTdRTlFjM04wSDhLQS1XbzBuNkxLZ1k4ZUd5VEpua2UyZjctUUlwNmRaS1gtZHVDLUNUZGNuUDJsRWpncU04aXZwd3Z3YngzR2M5aHE5TXVtVjBaQjE4UG8tMHRDWXNLRzZHdW01bHdTR3Q2ZlNkdGFCQjRyaVhXY9IB5gFBVV95cUxOdjNoVkd5X3RfelBfb05qeDNHdzlZZmRJQTdFZlM0OXRnSHhzS1kzRkJ5bXU1Mkl0VjJKeHY1eGl6OGNXM3N4eVVQQ2VMQnhHMWgxeUo2QkFUb2lKcF94OWhhTzZuX3RjRUJrU1VqUWtnbUNrSFZtZGNBTnJ3MjBOTnFRZW9hUWFCTGl2ZzFVd05oaWtFUGN4SmV6dGg0dnBlaDR5TEJkQUJQcFBKQkdCSDF5cjFxWVk0SDhTcTZvNldQOENoQXVNcUViYlNsOC1vME9mQ2tnNjhFcFZwZVNPS255TmZMQQ?oc=5" target="_blank" rel="noopener noreferrer">Nasdaq, S&amp;P surge 1% as semiconductor stocks lift US markets</a>
-                </article>
-                
-
-                <article class="news-item" data-group="fin" data-sentiment="bull">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-bull">[利多]</span></div>
-                        <span class="news-meta">Long Island Business News · <span class="mono">2026-12-17 04:18</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMijwFBVV95cUxOOE11cHlPRkRZcE5YemdLT1JiSG55RjJBVEltYTBsOV9fSGx6bjVjb0loQTliY1FVYUVFQVR2SXVaTHRDNy1oMTJOTWhyTlZYeGdDNnpUVU0ybFBFTHZ5cEJsY3ZneE1aeHhGclRpS0k3cUdYQ0lveE4xcGJtT3lOX24wbWNNcmY5WW0zclRNUQ?oc=5" target="_blank" rel="noopener noreferrer">US stocks jump, powered by tech shares</a>
-                </article>
-                </div>
-          </div>
-        </div>
-      </section>
-    </main>
-
-    <!-- ==================== 分頁二：美股科技多空 ==================== -->
-    <main class="tab-pane" id="pane-tech">
-      
-        <section class="hero-panel">
-          <div class="signal-box signal-neutral">
-            <div class="signal-header">
-              <div class="traffic-light" title="黃色燈號"></div>
-              <div>
-                <div class="signal-caption">今日盤勢趨勢判定（黃色燈號）</div>
-                <div class="signal-title">【中性震盪】</div>
-              </div>
-            </div>
-            <div class="score-display">
-              <span class="score-num mono">53</span>
-              <span class="score-max mono">/ 100 分</span>
-            </div>
-            <div class="gauge-wrap">
-              <div class="gauge-bar"></div>
-              <div class="gauge-marker" style="left: 53%;"></div>
-              <div class="gauge-labels mono"><span>0 偏空警戒</span><span>40 震盪</span><span>60 偏多</span><span>100</span></div>
-            </div>
-            <div class="factor-breakdown">
-              <div class="factor-item"><div class="factor-name">科技盤勢與估值 (60%)</div><div class="factor-val mono">72.3 <span class="unit">分</span></div></div>
-              <div class="factor-item"><div class="factor-name">綜合新聞情緒 (40%)</div><div class="factor-val mono">30.4 <span class="unit">分</span></div></div>
-            </div>
-            <div class="status-pills">
-              <div class="geo-status-bar geo-medium"><span>🌍 地緣雷達</span><strong>中度警戒（留意地緣波動）</strong></div>
-              <div class="geo-status-bar oh-warm"><span>🔥 短線溫度計</span><strong>短線偏熱留意乖離（MA20 乖離≥8%：2 檔）</strong></div>
-            </div>
-          </div>
-          <div class="summary-box">
-            <h2 class="section-heading">今日美股科技盤勢推演摘要</h2>
-            <ul class="summary-list"><li><span class="bullet-title">美股科技大盤與利率估值：</span><span class="bullet-text">QQQ 收 677.90 美元（+1.57%）、^SOX +0.14%；美 10 年債殖利率 ^TNX 報 4.98%（+0.16%）、美元指數 106.29、^VIX 17.39。</span></li>
-<li><span class="bullet-title">科技七巨頭與 AI 晶片強弱排行：</span><span class="bullet-text">9 檔核心權值股中領漲代表：特斯拉 Tesla(TSLA) +4.60%、微軟 Microsoft(MSFT) +2.95%；相對偏弱代表：博通 Broadcom(AVGO) +0.51%、台積電 ADR(TSM) -0.56%。短線過熱檢測：【短線偏熱留意乖離（MA20 乖離≥8%：2 檔）】。</span></li>
-<li><span class="bullet-title">QQQ 技術位階與 AI 科技新聞：</span><span class="bullet-text">QQQ收 677.90 美元（+1.57%），支撐：5 日線 (MA5) 648.51、20 日月線 (MA20) 648.34；壓力：60 日季線 (MA60) 689.64；14 日 RSI 為 56.2。 AI 科技新聞 [利多] 1 則、[利空] 3 則（40.5 分），地緣雷達【中度警戒（留意地緣波動）】。</span></li>
-<li><span class="bullet-title">風險提示與免責聲明：</span><span class="bullet-text">今日美股科技指數 53 分 【中性震盪】（科技盤勢 72.3 × 60% ＋ 科技與地緣新聞 30.4 × 40%）。高分偏多時請搭配過熱溫度計與重大事件倒數，避免短線追高。</span></li></ul>
-          </div>
-        </section>
-        
-
-      <section class="section-block">
-        <div class="section-top">
-          <h2 class="section-heading">美股科技基準與總經估值指標</h2>
-          <span class="legend-hint">注意：美債殖利率（^TNX）、美元（DXY）與 VIX 走高對科技股估值偏利空</span>
-        </div>
-        <div class="metrics-grid-3">
-                <div class="metric-card">
-                    <div class="metric-header">
-                        <div>
-                            <div class="metric-name">納斯達克 100 ETF</div>
-                            <div class="metric-symbol">QQQ · 美股科技股核心指標</div>
-                        </div>
-                        <span class="date-chip">2026-12-18</span>
-                    </div>
-                    <div class="metric-price mono">677.90 <span class="unit">USD</span></div>
-                    <div class="metric-change mono tw-up">
-                        <span>▲ +1.57%</span>
-                        <span class="diff-pts">(+10.51)</span>
-                    </div>
-                </div>
-                
-                <div class="metric-card">
-                    <div class="metric-header">
-                        <div>
-                            <div class="metric-name">費城半導體指數</div>
-                            <div class="metric-symbol">^SOX · AI 與晶片產業晴雨表</div>
-                        </div>
-                        <span class="date-chip">2026-12-18</span>
-                    </div>
-                    <div class="metric-price mono">10,194.41 <span class="unit">點</span></div>
-                    <div class="metric-change mono tw-up">
-                        <span>▲ +0.14%</span>
-                        <span class="diff-pts">(+14.38)</span>
-                    </div>
-                </div>
-                
-                <div class="metric-card">
-                    <div class="metric-header">
-                        <div>
-                            <div class="metric-name">美 10 年債殖利率</div>
-                            <div class="metric-symbol">^TNX · 走高壓抑科技股估值</div>
-                        </div>
-                        <span class="date-chip">2026-12-18</span>
-                    </div>
-                    <div class="metric-price mono">4.98 <span class="unit">%</span></div>
-                    <div class="metric-change mono tw-up">
-                        <span>▲ +0.16%</span>
-                        <span class="diff-pts">(+0.01)</span>
-                    </div>
-                </div>
-                
-                <div class="metric-card">
-                    <div class="metric-header">
-                        <div>
-                            <div class="metric-name">美元指數 (DXY)</div>
-                            <div class="metric-symbol">DX-Y.NYB · 強美元壓抑跨國科技獲利</div>
-                        </div>
-                        <span class="date-chip">2026-12-18</span>
-                    </div>
-                    <div class="metric-price mono">106.29 <span class="unit">點</span></div>
-                    <div class="metric-change mono tw-up">
-                        <span>▲ +0.23%</span>
-                        <span class="diff-pts">(+0.24)</span>
-                    </div>
-                </div>
-                
-                <div class="metric-card">
-                    <div class="metric-header">
-                        <div>
-                            <div class="metric-name">VIX 恐慌指數</div>
-                            <div class="metric-symbol">^VIX · 高於 25 屬波動警戒</div>
-                        </div>
-                        <span class="date-chip">2026-12-18</span>
-                    </div>
-                    <div class="metric-price mono">17.39 <span class="unit">點</span></div>
-                    <div class="metric-change mono tw-down">
-                        <span>▼ -14.67%</span>
-                        <span class="diff-pts">(-2.99)</span>
-                    </div>
-                </div>
-                
-                <div class="metric-card">
-                    <div class="metric-header">
-                        <div>
-                            <div class="metric-name">WTI 原油期貨</div>
-                            <div class="metric-symbol">CL=F · 通膨與地緣衝突風險</div>
-                        </div>
-                        <span class="date-chip">2026-12-18</span>
-                    </div>
-                    <div class="metric-price mono">80.69 <span class="unit">USD</span></div>
-                    <div class="metric-change mono tw-down">
-                        <span>▼ -1.01%</span>
-                        <span class="diff-pts">(-0.82)</span>
-                    </div>
-                </div>
-                </div>
-      </section>
-
-      <section class="section-block">
-        <div class="section-top">
-          <h2 class="section-heading">AI 晶片三雄 ＋ 科技七巨頭（Mag 7）技術位階（MA5 / MA20 / MA60 / 14 日 RSI）</h2>
-          <span class="legend-hint">報價皆採美元（USD），紅漲綠跌</span>
-        </div>
-        <div class="tw-grid">
-                <div class="tw-card">
-                    <div class="tw-card-top">
-                        <div>
-                            <div class="metric-name">輝達 Nvidia <span class="sym-inline">NVDA</span></div>
-                            <div class="metric-symbol">最新交易日：2026-12-18</div>
-                        </div>
-                        <span class="trend-tag trend-mix">均線糾結整理</span>
-                    </div>
-                    <div class="tw-price-row">
-                        <div class="tw-price mono">141.22 <span class="unit">USD</span></div>
-                        <div class="metric-change mono tw-up">▲ +2.50% (+3.45)</div>
-                    </div>
-                    <div class="ma-grid mono">
-                        <div class="ma-item"><span class="ma-label">MA5 週線</span><span class="ma-val">129.02</span></div>
-                        <div class="ma-item"><span class="ma-label">MA20 月線</span><span class="ma-val">139.39</span></div>
-                        <div class="ma-item"><span class="ma-label">MA60 季線</span><span class="ma-val">183.79</span></div>
-                        <div class="ma-item"><span class="ma-label">14 日 RSI</span><span class="ma-val"><span class="rsi-tag rsi-mid">46.1 中性</span></span></div>
-                    </div>
-                </div>
-                
-                <div class="tw-card">
-                    <div class="tw-card-top">
-                        <div>
-                            <div class="metric-name">博通 Broadcom <span class="sym-inline">AVGO</span></div>
-                            <div class="metric-symbol">最新交易日：2026-12-18</div>
-                        </div>
-                        <span class="trend-tag trend-up">站上全均線</span>
-                    </div>
-                    <div class="tw-price-row">
-                        <div class="tw-price mono">391.05 <span class="unit">USD</span></div>
-                        <div class="metric-change mono tw-up">▲ +0.51% (+2.00)</div>
-                    </div>
-                    <div class="ma-grid mono">
-                        <div class="ma-item"><span class="ma-label">MA5 週線</span><span class="ma-val">367.77</span></div>
-                        <div class="ma-item"><span class="ma-label">MA20 月線</span><span class="ma-val">332.55</span></div>
-                        <div class="ma-item"><span class="ma-label">MA60 季線</span><span class="ma-val">338.69</span></div>
-                        <div class="ma-item"><span class="ma-label">14 日 RSI</span><span class="ma-val"><span class="rsi-tag rsi-mid">67.5 中性</span></span></div>
-                    </div>
-                </div>
-                
-                <div class="tw-card">
-                    <div class="tw-card-top">
-                        <div>
-                            <div class="metric-name">台積電 ADR <span class="sym-inline">TSM</span></div>
-                            <div class="metric-symbol">最新交易日：2026-12-18</div>
-                        </div>
-                        <span class="trend-tag trend-mix">均線糾結整理</span>
-                    </div>
-                    <div class="tw-price-row">
-                        <div class="tw-price mono">355.06 <span class="unit">USD</span></div>
-                        <div class="metric-change mono tw-down">▼ -0.56% (-2.01)</div>
-                    </div>
-                    <div class="ma-grid mono">
-                        <div class="ma-item"><span class="ma-label">MA5 週線</span><span class="ma-val">337.23</span></div>
-                        <div class="ma-item"><span class="ma-label">MA20 月線</span><span class="ma-val">346.86</span></div>
-                        <div class="ma-item"><span class="ma-label">MA60 季線</span><span class="ma-val">396.95</span></div>
-                        <div class="ma-item"><span class="ma-label">14 日 RSI</span><span class="ma-val"><span class="rsi-tag rsi-mid">49.4 中性</span></span></div>
-                    </div>
-                </div>
-                
-                <div class="tw-card">
-                    <div class="tw-card-top">
-                        <div>
-                            <div class="metric-name">蘋果 Apple <span class="sym-inline">AAPL</span></div>
-                            <div class="metric-symbol">最新交易日：2026-12-18</div>
-                        </div>
-                        <span class="trend-tag trend-mix">均線糾結整理</span>
-                    </div>
-                    <div class="tw-price-row">
-                        <div class="tw-price mono">337.76 <span class="unit">USD</span></div>
-                        <div class="metric-change mono tw-up">▲ +2.75% (+9.03)</div>
-                    </div>
-                    <div class="ma-grid mono">
-                        <div class="ma-item"><span class="ma-label">MA5 週線</span><span class="ma-val">330.68</span></div>
-                        <div class="ma-item"><span class="ma-label">MA20 月線</span><span class="ma-val">344.90</span></div>
-                        <div class="ma-item"><span class="ma-label">MA60 季線</span><span class="ma-val">343.74</span></div>
-                        <div class="ma-item"><span class="ma-label">14 日 RSI</span><span class="ma-val"><span class="rsi-tag rsi-mid">45.4 中性</span></span></div>
-                    </div>
-                </div>
-                
-                <div class="tw-card">
-                    <div class="tw-card-top">
-                        <div>
-                            <div class="metric-name">微軟 Microsoft <span class="sym-inline">MSFT</span></div>
-                            <div class="metric-symbol">最新交易日：2026-12-18</div>
-                        </div>
-                        <span class="trend-tag trend-mix">均線糾結整理</span>
-                    </div>
-                    <div class="tw-price-row">
-                        <div class="tw-price mono">452.15 <span class="unit">USD</span></div>
-                        <div class="metric-change mono tw-up">▲ +2.95% (+12.95)</div>
-                    </div>
-                    <div class="ma-grid mono">
-                        <div class="ma-item"><span class="ma-label">MA5 週線</span><span class="ma-val">432.82</span></div>
-                        <div class="ma-item"><span class="ma-label">MA20 月線</span><span class="ma-val">462.56</span></div>
-                        <div class="ma-item"><span class="ma-label">MA60 季線</span><span class="ma-val">504.60</span></div>
-                        <div class="ma-item"><span class="ma-label">14 日 RSI</span><span class="ma-val"><span class="rsi-tag rsi-mid">43.2 中性</span></span></div>
-                    </div>
-                </div>
-                
-                <div class="tw-card">
-                    <div class="tw-card-top">
-                        <div>
-                            <div class="metric-name">Google Alphabet <span class="sym-inline">GOOGL</span></div>
-                            <div class="metric-symbol">最新交易日：2026-12-18</div>
-                        </div>
-                        <span class="trend-tag trend-mix">均線糾結整理</span>
-                    </div>
-                    <div class="tw-price-row">
-                        <div class="tw-price mono">282.49 <span class="unit">USD</span></div>
-                        <div class="metric-change mono tw-up">▲ +0.92% (+2.57)</div>
-                    </div>
-                    <div class="ma-grid mono">
-                        <div class="ma-item"><span class="ma-label">MA5 週線</span><span class="ma-val">271.51</span></div>
-                        <div class="ma-item"><span class="ma-label">MA20 月線</span><span class="ma-val">279.58</span></div>
-                        <div class="ma-item"><span class="ma-label">MA60 季線</span><span class="ma-val">305.35</span></div>
-                        <div class="ma-item"><span class="ma-label">14 日 RSI</span><span class="ma-val"><span class="rsi-tag rsi-mid">49.4 中性</span></span></div>
-                    </div>
-                </div>
-                
-                <div class="tw-card">
-                    <div class="tw-card-top">
-                        <div>
-                            <div class="metric-name">亞馬遜 Amazon <span class="sym-inline">AMZN</span></div>
-                            <div class="metric-symbol">最新交易日：2026-12-18</div>
-                        </div>
-                        <span class="trend-tag trend-up">站上全均線</span>
-                    </div>
-                    <div class="tw-price-row">
-                        <div class="tw-price mono">264.38 <span class="unit">USD</span></div>
-                        <div class="metric-change mono tw-up">▲ +1.91% (+4.95)</div>
-                    </div>
-                    <div class="ma-grid mono">
-                        <div class="ma-item"><span class="ma-label">MA5 週線</span><span class="ma-val">255.65</span></div>
-                        <div class="ma-item"><span class="ma-label">MA20 月線</span><span class="ma-val">255.14</span></div>
-                        <div class="ma-item"><span class="ma-label">MA60 季線</span><span class="ma-val">255.71</span></div>
-                        <div class="ma-item"><span class="ma-label">14 日 RSI</span><span class="ma-val"><span class="rsi-tag rsi-mid">57.1 中性</span></span></div>
-                    </div>
-                </div>
-                
-                <div class="tw-card">
-                    <div class="tw-card-top">
-                        <div>
-                            <div class="metric-name">Meta Platforms <span class="sym-inline">META</span></div>
-                            <div class="metric-symbol">最新交易日：2026-12-18</div>
-                        </div>
-                        <span class="trend-tag trend-up">站上全均線</span>
-                    </div>
-                    <div class="tw-price-row">
-                        <div class="tw-price mono">712.46 <span class="unit">USD</span></div>
-                        <div class="metric-change mono tw-up">▲ +1.23% (+8.66)</div>
-                    </div>
-                    <div class="ma-grid mono">
-                        <div class="ma-item"><span class="ma-label">MA5 週線</span><span class="ma-val">682.21</span></div>
-                        <div class="ma-item"><span class="ma-label">MA20 月線</span><span class="ma-val">643.91</span></div>
-                        <div class="ma-item"><span class="ma-label">MA60 季線</span><span class="ma-val">663.22</span></div>
-                        <div class="ma-item"><span class="ma-label">14 日 RSI</span><span class="ma-val"><span class="rsi-tag rsi-mid">64.8 中性</span></span></div>
-                    </div>
-                </div>
-                
-                <div class="tw-card">
-                    <div class="tw-card-top">
-                        <div>
-                            <div class="metric-name">特斯拉 Tesla <span class="sym-inline">TSLA</span></div>
-                            <div class="metric-symbol">最新交易日：2026-12-18</div>
-                        </div>
-                        <span class="trend-tag trend-up">站上全均線</span>
-                    </div>
-                    <div class="tw-price-row">
-                        <div class="tw-price mono">393.33 <span class="unit">USD</span></div>
-                        <div class="metric-change mono tw-up">▲ +4.60% (+17.30)</div>
-                    </div>
-                    <div class="ma-grid mono">
-                        <div class="ma-item"><span class="ma-label">MA5 週線</span><span class="ma-val">372.33</span></div>
-                        <div class="ma-item"><span class="ma-label">MA20 月線</span><span class="ma-val">381.74</span></div>
-                        <div class="ma-item"><span class="ma-label">MA60 季線</span><span class="ma-val">379.24</span></div>
-                        <div class="ma-item"><span class="ma-label">14 日 RSI</span><span class="ma-val"><span class="rsi-tag rsi-mid">55.3 中性</span></span></div>
-                    </div>
-                </div>
-                </div>
-      </section>
-
-      <section class="section-block">
-        <div class="section-top">
-          <h2 class="section-heading">美股科技近 3 個月互動走勢對照圖</h2>
-          <span class="legend-hint">點擊圖例可自由顯示／隱藏任意個股或均線</span>
-        </div>
-        <div class="charts-grid">
-          <div class="chart-card">
-            <div class="chart-header"><div><div class="chart-title">QQQ 納斯達克 100 ETF 與均線走勢</div><div class="chart-sub">收盤價搭配 MA5、MA20、MA60</div></div></div>
-            <div class="chart-canvas-wrap"><canvas id="qqqMaChart"></canvas></div>
-          </div>
-          <div class="chart-card">
-            <div class="chart-header"><div><div class="chart-title">AI 與科技領袖近 3 個月強弱對照（累積漲跌幅 %）</div><div class="chart-sub">QQQ vs ^SOX vs NVDA vs AVGO vs TSM</div></div></div>
-            <div class="chart-canvas-wrap"><canvas id="techCompareChart"></canvas></div>
-          </div>
-        </div>
-      </section>
-
-      <section class="section-block">
-        <div class="section-top">
-          <h2 class="section-heading">美股科技與 AI 產業新聞情緒掃描（中英文各最新 10 則）</h2>
-          <div class="news-controls" data-control-group="tech">
-            <button class="filter-btn active" onclick="filterNews('tech', 'all', this)">全部（20）</button>
-            <button class="filter-btn" onclick="filterNews('tech', 'bull', this)">[利多]（1）</button>
-            <button class="filter-btn" onclick="filterNews('tech', 'bear', this)">[利空]（3）</button>
-            <button class="filter-btn" onclick="filterNews('tech', 'neutral', this)">[中性]（16）</button>
-          </div>
-        </div>
-        <div class="news-grid">
-          <div class="news-column">
-            <div class="news-col-header"><div class="news-col-title">中文美股科技與 AI 焦點</div><span class="date-chip">最新 10 則</span></div>
-            <div class="news-list">
-                <article class="news-item" data-group="tech" data-sentiment="neutral">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-neutral">[中性]</span></div>
-                        <span class="news-meta">Yahoo新聞 · <span class="mono">2026-12-21 02:21</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMi0wJBVV95cUxPRG4xaXo0TUNOcjlPWEFadV96Z3B0aEVnNFhoOHZjRzZCeWgyQVlkWGl5SVlEa2JaRnd0MzE5VFcya2lGS2FIRm5JYmhyR3lGRjBIRkZNbm1LU0FUWWxzNDRROTNtOXlZT1pLbmZlQThDVG9Sd2dOeWZiYmVWNUNISEVyWC1BOHliMFBkS2xLRzJ5dnB5NmFZMEhfSVFfMTVSWTdGSXV5ZmpWS09FeDBmV3p6ZlV6S0VoS0xubnJPdm9uLVVPb3BkUm1BaDJmcTZVdGlJcjhaWU50MWlncS14eWpYcmFtZlg4V3dwX2kwSWF6X0xGVGhLMXlFeWppaGJmSVd5MjM0OWVnS213cW5ST3hzallrNlEtVVVSSGNISGNwV2RGc2MzSGNuWTdXVkpMUEx6WEhlMC1kd291RVJLeGsxaW40emhjQ1gxeE8yZnc4TEk?oc=5" target="_blank" rel="noopener noreferrer">輝達Rubin引爆CPO商機！「這大廠」後年EPS衝18.6元 目標價衝破550元</a>
-                </article>
-                
-
-                <article class="news-item" data-group="tech" data-sentiment="neutral">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-neutral">[中性]</span></div>
-                        <span class="news-meta">Yahoo 財經 · <span class="mono">2026-12-21 02:12</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMilwNBVV95cUxOTURmX1Rwcm1vdnhRUFREcUZ6VWtuNGlXOGdVakVEOUNBOUJXRXB6T2ZWWVJKLXU1LVBGNHlWaVN6U1V4dXpqRkV0RjRlMkV0WXJKaU16Y2VNS1VzdDNIbVJfZFZNVEw1OUk4bFZvUXZhajJXWkxMQktCX25Uc2ViVVJsaTdWVy1WdVNCLW05T01ETjNXWkdRUllmV1VKT3BneUdXU0tWSENoOGdlcHYzdEVsWHNZdTA3eFpPNUc4TjJwOENEWUVuQkxkRHhqbkRqaXFNa0YwdllWMzlpMWY2ejNtSUViSkVjUUFRS0JNRkNnOVRMRjZnLVJjVEx5aWMxN3JYT1RRTE5oeFlxOHR4eThfZFZhZFhhSGExS29Wa05WN044R2pfVnBGVmFleWVnLTlDQi12REJVUmdtWWotTHB5TW1mbHRnVmZtTXJvY2RySFV4dGZNVVdKZndRbktILXRRUGFKV0N5MzYyMktZcVdRT2JxTDRJVG94SmJUb01mcXJKOFhuNzF3NlY4dHB0VUlVWWduRQ?oc=5" target="_blank" rel="noopener noreferrer">美國共和黨參議員加大對盧特尼克的批評 並質疑輝達可信度</a>
-                </article>
-                
-
-                <article class="news-item" data-group="tech" data-sentiment="bear">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-bear">[利空]</span></div>
-                        <span class="news-meta">CMoney投資網誌 · <span class="mono">2026-12-21 01:59</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMikAFBVV95cUxNRTVGZV9LVjYzV045WUdMWS1wTDEwMFUxVWVGdUwyMVBIOG5Uam1naF9vcVlsV3JGZ3dEQUhGNzA1c2VBbThibVdhYTBPTGNoV2ZFRDN5S2gwclhjUElIRzBOVWhXcVEyR0pPNjNsc2l3T0JLRGF4RjliWXd0UFhkaEFlV2I1OTllV1I5M1NrM0M?oc=5" target="_blank" rel="noopener noreferrer">【即時新聞】美參院火速通過晶片出口管制法案，防堵輝達(NVDA)AI技術銷往中國！</a>
-                </article>
-                
-
-                <article class="news-item" data-group="tech" data-sentiment="neutral">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-neutral">[中性]</span></div>
-                        <span class="news-meta">鏈新聞 ABMedia · <span class="mono">2026-12-21 01:48</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMiX0FVX3lxTE5falhhWkxTd0dWOFpGWUNWVkNqcWwzU1FXYVJ6ZkRXaHZJNnU4cDkzVzlvWEx2WFdrWTBtaWQxZE05cloteG9OUHdvVnppRVRkbnFnck9rejh6bUE0WnRn?oc=5" target="_blank" rel="noopener noreferrer">微軟執行長納德拉：一則訊息就能讓 AI 發動國家級網攻，修補趕不上</a>
-                </article>
-                
-
-                <article class="news-item" data-group="tech" data-sentiment="neutral">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-neutral">[中性]</span></div>
-                        <span class="news-meta">CMoney投資網誌 · <span class="mono">2026-12-21 01:46</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMigwFBVV95cUxOR1JpR0tvelJGdWZ0Y1BEZGNSNVNnZWZRVXhkajg4bDZoMWxvLWxsalhUcEZqUF9mUzgzZmtKOTBTNUREQWdBX2pHanQ3T2wxOG5MeGtKQ0Q0ZU9KTm5zbXFwdzdhYkNyb29qalREeWV5MW0wb1FyLWZNejRSSlpYUFBuOA?oc=5" target="_blank" rel="noopener noreferrer">【即時新聞】微軟(MSFT)示警AI網路攻擊威脅，資安成本攀升恐成全球經濟永久稅-川爺講美股</a>
-                </article>
-                
-
-                <article class="news-item" data-group="tech" data-sentiment="bear">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-bear">[利空]</span></div>
-                        <span class="news-meta">CMoney投資網誌 · <span class="mono">2026-12-20 23:53</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMigwFBVV95cUxOWjdLU2ZCenpfMFYwelJUbWgyeTRsMm9GMVJlekdhTzFyZVBUenZaZVd6aDNpQ2FNc0tUT3A4cDFYZUJlNDhVampzMk92bWhIcS1EOFhDTUJtNmRmOWsyR0lJM0JBc2FUZTY0TzRmWHRFVHlCTHRCU2ZROGdhbFN0LW8waw?oc=5" target="_blank" rel="noopener noreferrer">【即時新聞】輝達(NVDA)面臨AI晶片出口管制升級，美參議院通過法案防堵中國-川爺講美股</a>
-                </article>
-                
-
-                <article class="news-item" data-group="tech" data-sentiment="neutral">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-neutral">[中性]</span></div>
-                        <span class="news-meta">Facebook · <span class="mono">2026-12-20 23:45</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMi5ANBVV95cUxOd3M5VVp5T1pfb055XzRkV1hRMXI3ejZYRGJ0NlhZLVcxbWR1alhBSEJBR1B4SHA1R2p4VkpjX0cwRENGX3FaXzRFMlI0UWExMDlKMG1pbUVJalFnWGJSdmRocXNDeXNfT3BabjBURHRpWnhsbUdzWW5DVnQ0NUxOQUhaaGlPR0Jpd1Vpc2RHNXZpMEkwMlp6aTlTOXBsTFVJYTlYVXVKQndWSUowVkdiNjVpYXkwS0F1YXVINTV2SWNWaFd5THRnU2UwWjExRm4yTmhjR0l1YkI1eWNnTEoxczVnU2JnYV9jSmlkOWR3MlhWTFdoMVZ1T20tWE9MR2N2Y21jdW9qV1RmQ19wNGZ3RHlzZXVNQUNub0t0dWo4bHBXeWZnWUhVamJ5anI5QWFmajJTdGlNNXNSd3lfeFZuSnhUSHVKU3BXN0xpNzhnT1k2cjNyVFU3RUlrT1c2ck5hdnp0eWxHakJlajVpZ3hYanU1alpZYmpqcVp5NmhsQzVndTdtSFFDUTU2VS1POXhWTXl3cjY2Q1lRejR6NU9GaG4xckRMMXJEekZ5aWVXcDBFMkRTR1ZrcEsxWWFCZjhxdTllbmVfTDhMdHB4d05JUzFkTnVqLXd3NUozQzVlYXBNejZq?oc=5" target="_blank" rel="noopener noreferrer">【不是輝達、台積電！外媒點名「這3檔怪獸股」 值得穩抱20年】
-眼睛都亮起來了～～～  （#豬頭皮）</a>
-                </article>
-                
-
-                <article class="news-item" data-group="tech" data-sentiment="neutral">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-neutral">[中性]</span></div>
-                        <span class="news-meta">經濟日報 · <span class="mono">2026-12-20 23:39</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMiXEFVX3lxTE4zLTBKR1QwaFpnQmljc1JBR2hDY1RUWU5sVVI4clhyclllY1RPTlA4T1JMdzRjQjlaSEFvZlBOZUJVWkE1TmRtRzNqcE5uNG5HVU04amlQRFBLYTJt?oc=5" target="_blank" rel="noopener noreferrer">陸商人涉轉運輝達晶片 遭起底 | 外媒解析 | 國際</a>
-                </article>
-                
-
-                <article class="news-item" data-group="tech" data-sentiment="bull">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-bull">[利多]</span></div>
-                        <span class="news-meta">CMoney投資網誌 · <span class="mono">2026-12-20 23:00</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMikAFBVV95cUxOcVFqckplLVNzWEZicTg0VmRqM2lyNUtGT2Y1dE5sUHpJQW5oV2tHdEVkMHZfRG5ublZ2ZkVfZzVTZi1GaWxUQ3JRZnNQRGMxTnlHY0Q2S2FWUExpRXF1azF0Vk90enJxQXcycWdRYlBHT2ZRbm0wZFJ5YXZBdFJNSllXSm5PN2pMdjAzd2hRMjQ?oc=5" target="_blank" rel="noopener noreferrer">【即時新聞】輝達(NVDA)面臨AI降溫風險，阿波羅預警2027年資料中心擴建恐放緩</a>
-                </article>
-                
-
-                <article class="news-item" data-group="tech" data-sentiment="bear">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-bear">[利空]</span></div>
-                        <span class="news-meta">鉅亨號 · <span class="mono">2026-12-20 22:50</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMiSEFVX3lxTE53eHFybFN3VWVpOXBsNlBZQzdOWWJLYkR4ZUZNaXNOQmFMTGRqRnRfQ29zUjRvUGNqbzNBY182YjdHYUZqbGJ0aQ?oc=5" target="_blank" rel="noopener noreferrer">集體跳水！輝達，突傳兩大重磅消息！</a>
-                </article>
-                </div>
-          </div>
-          <div class="news-column">
-            <div class="news-col-header"><div class="news-col-title">英文美股科技與 AI 焦點</div><span class="date-chip">最新 10 則</span></div>
-            <div class="news-list">
-                <article class="news-item" data-group="tech" data-sentiment="neutral">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-neutral">[中性]</span></div>
-                        <span class="news-meta">Nasdaq · <span class="mono">2026-12-21 02:50</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMiowFBVV95cUxQem5jbENDTFEtdnJWQWpVQ2llWWxDcmVpRlNaa2RBN1ZIZ1VPWTh4Tmh1UFNPWXIxbnU3RGd4a2N2OE9vRnhQN0VMYmUwc1N5S0hLUjA1X1lSZWZESkJqaEhvaF9pbzN4dlg2Z0haWU5CTklwR1FoeHhMamhZZEIyU2hFSGxPR1pOby1hRUZiMDJHRFdqbVZXYi1ad1RQbjR6b0tF?oc=5" target="_blank" rel="noopener noreferrer">These Are the Top 10 Largest Stocks in the S&amp;P 500 Index. Here Are the 2 to Buy Right Now.</a>
-                </article>
-                
-
-                <article class="news-item" data-group="tech" data-sentiment="neutral">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-neutral">[中性]</span></div>
-                        <span class="news-meta">The Motley Fool · <span class="mono">2026-12-21 02:45</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMirAFBVV95cUxQMkVna3NnRzVuY3YwV3VSWmxFUGp6NmRwZUFrR3llY1o2QVI2WEVxZkJOQXhza0luZFotdV8wQmUxRnNKYkZuSVVaODJiaFA3Z0NZODJvUmJRSFBtY0hpTmlzNDdYcnFEbDBsLS1PS19hbUIzb3hneDdUdk8ydEJIQnBPWkdGbWFSS0tZLWZVYWFzT21TbnlzbkpCRXNYdC1jN29HTG1IMjJ0WFFH?oc=5" target="_blank" rel="noopener noreferrer">3 Things That Will Determine What Happens to Nvidia Stock in 2027</a>
-                </article>
-                
-
-                <article class="news-item" data-group="tech" data-sentiment="neutral">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-neutral">[中性]</span></div>
-                        <span class="news-meta">Benzinga · <span class="mono">2026-12-21 01:57</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMilAFBVV95cUxOVW5BcHJiMHVwMjVhLUgta1ZlRGtkaXA4RnF6eEVJSGM4V0NCYkhvVzNIRzdqcVg2WXZxZDI0bnBCVmxzTzBhaTZGVGUteFkwQUdMcTBsemRMbnFJT2doYnQ3dzIzX2NnVlRyOWlmS1ZIcldTcnRXUmFkYXZtV1dDOWMxNWYzWU5UQldTU1QxU1hOcHJ3?oc=5" target="_blank" rel="noopener noreferrer">The Insider Report: Bears Hibernate, For Now</a>
-                </article>
-                
-
-                <article class="news-item" data-group="tech" data-sentiment="neutral">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-neutral">[中性]</span></div>
-                        <span class="news-meta">Nasdaq · <span class="mono">2026-12-21 01:50</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMivAFBVV95cUxNTVRDdC1MMl8tcXJReEpKR3RSczNNcUVmTVR5VlFVQzc3N1p4c1BrWFl6RzNiZ2s2RXZkRTl4ZkJzaEIyY1VWUGRCalNweUt6ZlZRQ01iZ1M5ZEJtbkM5RzdPTHRaRVl0bEtiVWtMb2FHQkZBUVRzR0RLRFlkN19VQWg5eG9EeGxPVDVYV0s3Y2JpODBzQjR5bmZmXzUzc3A1cU8wN1o5WnY4blhWUjFEODF6Z2QxVXpxcUxpQg?oc=5" target="_blank" rel="noopener noreferrer">Nvidia vs. Super Micro Computer: Which Beaten-Down Artificial Intelligence (AI) Stock Is the Better Buy?</a>
-                </article>
-                
-
-                <article class="news-item" data-group="tech" data-sentiment="neutral">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-neutral">[中性]</span></div>
-                        <span class="news-meta">Nasdaq · <span class="mono">2026-12-21 01:35</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMiswFBVV95cUxQMFVFelZfUGVtbkxWWXhhZzlxUDQ3WHB1VnktRmR0R1dhQWRUUDBxOC1NN014Y09tVFdMd1NPUzJPNS1wUDZycVh2WnJWM2M4VUVwd2tEcmFGM0t4bVNOSW9FbE5YeDBFb3BBZWs4Y3J1MV9vRFFCZFVwdmRlbi15aWFfeDNvYUk4U1dRTWRrZ3lMbVdLbGZraUtVXzJSY2k1RDZrYW8tdTRVcm5oeVphYjRpZw?oc=5" target="_blank" rel="noopener noreferrer">Constellation at $242 or Vistra at $129: Which Power Stock Could Turn $1,000 Into More Money by 2036?</a>
-                </article>
-                
-
-                <article class="news-item" data-group="tech" data-sentiment="neutral">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-neutral">[中性]</span></div>
-                        <span class="news-meta">Politico · <span class="mono">2026-12-21 00:42</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMipwFBVV95cUxQM0JwRFlHekFiV1ZBVjMxbnlrV1FhbmFhenN1YUN4LTFBTl8xSVk2ekRWVm9ZOVVid2tFdWFBSnVEOGhJNmVBS05YT2pPalVnSzlkeU1iMVNtanJfdnk3MnNsYjVwY1VTQThXN3NsYlA4b0R1dVdVZkR6MzZ0NDBjUmFOUmk0c1NLQ2pUVnc5VDFxaHhiVklGZDBtUHVZeGQzeGl0Zk05Zw?oc=5" target="_blank" rel="noopener noreferrer">Senate passes chip curbs targeting Nvidia at 11th hour</a>
-                </article>
-                
-
-                <article class="news-item" data-group="tech" data-sentiment="neutral">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-neutral">[中性]</span></div>
-                        <span class="news-meta">Nasdaq · <span class="mono">2026-12-20 22:51</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMiuwFBVV95cUxPejBhVjBfZnNxRVNLTm00cDI3UENwZTQxZWFFTk9QSDl4dWM1aXNuS0Z1b0U1Vl90U1NtMEgyZDFGMV9Xc1BlRUJaQ0lBa2xfZkRhbmtEUjdheWdBTHVvaVV3QmpNV0pYeERVaFhibEtjUTBkc3lISlBDY0lUeGs0Y1pLdjAwbUlkZXZUdi1vZTJpLXRpR0s3OHU5Vng0Tmg4OUk2RS1lZDFHbWdmU1plZ2R3ekZNeWhWTFdv?oc=5" target="_blank" rel="noopener noreferrer">History Says Nvidia&#x27;s Stock Will Be Worth Over $10 Trillion in 2027 if This One Thing Happens (It&#x27;s Worth Less Than $3.3 Trillion Now)</a>
-                </article>
-                
-
-                <article class="news-item" data-group="tech" data-sentiment="neutral">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-neutral">[中性]</span></div>
-                        <span class="news-meta">Seeking Alpha · <span class="mono">2026-12-20 22:30</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMinwFBVV95cUxPbUo1NHdmaDlGbEs3bmZUQUs0QjBCbnB0ZWpvSUFIck5qdC1sMElmWmNXTzFzS05IWDRtRVQwd1drVXJSNkEzbDBRNmIwNG9RaDhkNmxNaWlwUFRtWkxDaUlHNUs4clFoc3U1YU10NXdoRUI1ZjljNmNwdkU4czhiNXRVRHQ3bmtGcE1mSXZXbWpkMGpJbGpxY29GWEVZczQ?oc=5" target="_blank" rel="noopener noreferrer">Nvidia: At 8.3x Multiple, This Is Opportunity Of A Lifetime (NVDA)</a>
-                </article>
-                
-
-                <article class="news-item" data-group="tech" data-sentiment="neutral">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-neutral">[中性]</span></div>
-                        <span class="news-meta">Nasdaq · <span class="mono">2026-12-20 22:05</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMitAFBVV95cUxNWXQzNWtMMXZjYmFhYTk4MkxtRzZZS0hQa1pERkdXNURFbEVkeE90T05tenF2SERvVUplazhYY2Z4ZzNtZGxKNFZ1VHBKby01bmZsYWVtN2RLSzlIVGhETVpWMUdWdVpYN1g5S2lheWdRdjdlZVUzbjBsOU1zSnJaSVVGUmJCV25EMGR6ZmM5UHA5eWFnXzlfakpPOXRvSkt3b0N1djlZX240MlRwNUJIbGpQbTI?oc=5" target="_blank" rel="noopener noreferrer">Nvidia Wiped Out $2.8 Trillion in Value. Here Are the 3 Things That Must Happen for the Stock to Bounce Back.</a>
-                </article>
-                
-
-                <article class="news-item" data-group="tech" data-sentiment="neutral">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-neutral">[中性]</span></div>
-                        <span class="news-meta">Nasdaq · <span class="mono">2026-12-20 21:35</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMirAFBVV95cUxPM3JuZjZ2dGpTQjJNZVpaczhmMWVUS0wxYmhkZEFqMWhyV3pSemRLQnhreDlJR3NIdmREbFhpOVRoNlNGLXRrdFE5LWNaVElZdENWLU1UV2c0T0g3eU1BRkYyUlRvNnV3YnZMMXhvcGI5elhKbm44SVlqOHBueXFoa1pDQ1F6aVBobUdZSWZJQnhvN3p6SnJOZm93ZThiem9uV2lSd2FraUF3amVB?oc=5" target="_blank" rel="noopener noreferrer">Prediction: Nike Will Get Removed From the Dow in 2027. Here Are 3 Stocks That Could Replace It.</a>
-                </article>
-                </div>
-          </div>
-        </div>
-      </section>
-    </main>
-
-    <!-- ==================== 跨市場共用：歷史建冊與回測驗證 ==================== -->
     <section class="section-block">
-      <div class="section-top">
-        <h2 class="section-heading">📚 歷史多空分數建冊與回測驗證（已累積 2 個交易日）</h2>
-        <span class="legend-hint">每日盤前自動寫入 outlook_history.csv / json，累積趨勢後可檢驗高分起漲或過熱反轉</span>
-      </div>
-      <div class="chart-card">
-        <div class="chart-header">
-          <div>
-            <div class="chart-title">歷史多空分數 vs. 台灣加權指數（^TWII）走勢驗證圖</div>
-            <div class="chart-sub">左軸：多空指數（0–100 分）；右軸：^TWII 收盤點位（每日自動累積）</div>
-          </div>
-        </div>
-        <div class="chart-canvas-wrap" style="height: 260px;"><canvas id="historyChart"></canvas></div>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>日期</th><th>台股分數</th><th>美股科技分數</th><th>^TWII</th><th>QQQ</th><th>TSM 溢價</th><th>台指期夜盤</th><th>^TNX</th><th>^VIX</th><th>地緣調整</th>
-            </tr>
-          </thead>
-          <tbody>
-            
-            <tr>
-              <td class="mono">2026-12-21</td>
-              <td class="mono"><strong>64</strong> 【偏多看待】</td>
-              <td class="mono"><strong>53</strong> 【中性震盪】</td>
-              <td class="mono">38,437.38</td>
-              <td class="mono">677.90</td>
-              <td class="mono">+10.62%</td>
-              <td class="mono">39,571</td>
-              <td class="mono">4.98%</td>
-              <td class="mono">17.39</td>
-              <td class="mono">-2.5</td>
-            </tr>
-            
-
-            <tr>
-              <td class="mono">2026-12-18</td>
-              <td class="mono"><strong>88</strong> 【偏多看待】</td>
-              <td class="mono"><strong>79</strong> 【偏多看待】</td>
-              <td class="mono">38,267.23</td>
-              <td class="mono">665.08</td>
-              <td class="mono">+12.52%</td>
-              <td class="mono">39,982</td>
-              <td class="mono">4.98%</td>
-              <td class="mono">20.51</td>
-              <td class="mono">-2.5</td>
-            </tr>
-            
-          </tbody>
-        </table>
-      </div>
+      <h2 class="section-heading">隔夜美股現貨、電子盤期貨與匯率</h2>
+      <div class="metrics-grid-4"><div class="metric-card"><div class="metric-header"><div><div class="metric-name">台積電 ADR</div><div class="metric-symbol">TSM · 權值王領先指標</div></div><span class="date-chip">2026-12-18</span></div><div class="metric-price mono">355.06 <span class="unit">USD</span></div><div class="metric-change mono tw-down">▼ -0.56% (-2.01)</div></div><div class="metric-card"><div class="metric-header"><div><div class="metric-name">費城半導體指數</div><div class="metric-symbol">^SOX · 全球半導體風向球</div></div><span class="date-chip">2026-12-18</span></div><div class="metric-price mono">10,194.41 <span class="unit">點</span></div><div class="metric-change mono tw-up">▲ +0.14% (+14.38)</div></div><div class="metric-card"><div class="metric-header"><div><div class="metric-name">小那斯達克期貨</div><div class="metric-symbol">NQ=F · 美股盤後與亞盤電子盤</div></div><span class="date-chip">2026-12-18</span></div><div class="metric-price mono">28,118.25 <span class="unit">點</span></div><div class="metric-change mono tw-up">▲ +2.67% (+732.50)</div></div><div class="metric-card"><div class="metric-header"><div><div class="metric-name">小標普 500 期貨</div><div class="metric-symbol">ES=F · 美股大盤電子盤期貨</div></div><span class="date-chip">2026-12-18</span></div><div class="metric-price mono">7,372.00 <span class="unit">點</span></div><div class="metric-change mono tw-up">▲ +2.44% (+175.75)</div></div><div class="metric-card"><div class="metric-header"><div><div class="metric-name">那斯達克指數</div><div class="metric-symbol">^IXIC · 美國科技股現貨</div></div><span class="date-chip">2026-12-18</span></div><div class="metric-price mono">24,888.18 <span class="unit">點</span></div><div class="metric-change mono tw-up">▲ +1.92% (+468.00)</div></div><div class="metric-card"><div class="metric-header"><div><div class="metric-name">標普 500 指數</div><div class="metric-symbol">^GSPC · 美股大盤現貨基準</div></div><span class="date-chip">2026-12-18</span></div><div class="metric-price mono">7,301.33 <span class="unit">點</span></div><div class="metric-change mono tw-up">▲ +1.46% (+104.73)</div></div><div class="metric-card"><div class="metric-header"><div><div class="metric-name">VIX 恐慌指數</div><div class="metric-symbol">^VIX · 市場波動避險情緒</div></div><span class="date-chip">2026-12-18</span></div><div class="metric-price mono">17.39 <span class="unit">點</span></div><div class="metric-change mono tw-down">▼ -14.67% (-2.99)</div></div><div class="metric-card"><div class="metric-header"><div><div class="metric-name">美元兌台幣匯率</div><div class="metric-symbol">TWD=X · 升值利外資匯入</div></div><span class="date-chip">2026-12-20</span></div><div class="metric-price mono">33.103 <span class="unit">TWD</span></div><div class="metric-change mono tw-up">▲ +0.01% (+0.004)</div></div></div>
     </section>
 
-    <!-- ==================== 跨市場共用：地緣政治與突發事件雷達 ==================== -->
     <section class="section-block">
-      <div class="section-top">
-        <h2 class="section-heading">跨市場共用：地緣政治與突發事件雷達（中英文各最新 8 則）</h2>
-        <div class="news-controls" data-control-group="geo">
-          <button class="filter-btn active" onclick="filterNews('geo', 'all', this)">全部（16）</button>
-          <button class="filter-btn" onclick="filterNews('geo', 'bear', this)">[利空]（13）</button>
-          <button class="filter-btn" onclick="filterNews('geo', 'bull', this)">[利多]（0）</button>
-          <button class="filter-btn" onclick="filterNews('geo', 'neutral', this)">[中性]（3）</button>
-        </div>
-      </div>
+      <h2 class="section-heading">台股基準標的技術位階（MA5 / MA20 / MA60 / 14 日 RSI）</h2>
+      <div class="tw-grid"><div class="tw-card"><div class="tw-card-top"><div><div class="metric-name">台灣加權指數 <span class="sym-inline">^TWII</span></div><div class="metric-symbol">最新交易日：2026-12-18</div></div></div><div class="tw-price-row"><div class="tw-price mono">38,437.38 <span class="unit">點</span></div><div class="metric-change mono tw-up">▲ +0.44%</div></div><div class="ma-grid mono"><div class="ma-item"><span class="ma-label">MA5</span><span>37,340.27</span></div><div class="ma-item"><span class="ma-label">MA20</span><span>38,970.00</span></div><div class="ma-item"><span class="ma-label">MA60</span><span>43,281.68</span></div><div class="ma-item"><span class="ma-label">14日 RSI</span><span><span class="rsi-tag rsi-mid">45.2</span></span></div></div></div><div class="tw-card"><div class="tw-card-top"><div><div class="metric-name">台積電 <span class="sym-inline">2330.TW</span></div><div class="metric-symbol">最新交易日：2026-12-18</div></div></div><div class="tw-price-row"><div class="tw-price mono">2,125.00 <span class="unit">元</span></div><div class="metric-change mono tw-up">▲ +1.67%</div></div><div class="ma-grid mono"><div class="ma-item"><span class="ma-label">MA5</span><span>2,057.00</span></div><div class="ma-item"><span class="ma-label">MA20</span><span>2,148.75</span></div><div class="ma-item"><span class="ma-label">MA60</span><span>2,303.33</span></div><div class="ma-item"><span class="ma-label">14日 RSI</span><span><span class="rsi-tag rsi-mid">46.9</span></span></div></div></div><div class="tw-card"><div class="tw-card-top"><div><div class="metric-name">元大台灣50 <span class="sym-inline">0050.TW</span></div><div class="metric-symbol">最新交易日：2026-12-18</div></div></div><div class="tw-price-row"><div class="tw-price mono">90.00 <span class="unit">元</span></div><div class="metric-change mono tw-up">▲ +0.06%</div></div><div class="ma-grid mono"><div class="ma-item"><span class="ma-label">MA5</span><span>87.70</span></div><div class="ma-item"><span class="ma-label">MA20</span><span>91.76</span></div><div class="ma-item"><span class="ma-label">MA60</span><span>101.07</span></div><div class="ma-item"><span class="ma-label">14日 RSI</span><span><span class="rsi-tag rsi-mid">45.0</span></span></div></div></div></div>
+    </section>
+
+    <section class="chart-card">
+      <div class="metric-name">^TWII 台灣加權指數近 3 個月與均線走勢</div>
+      <div class="chart-wrap"><canvas id="twiiChart"></canvas></div>
+    </section>
+
+    <section class="section-block">
+      <h2 class="section-heading">財經焦點新聞（近 48 小時內、已事件去重）</h2>
       <div class="news-grid">
-        <div class="news-column geo-column">
-          <div class="news-col-header"><div class="news-col-title">中文地緣政治與黑天鵝焦點</div><span class="date-chip">最新 8 則</span></div>
-          <div class="news-list">
-                <article class="news-item" data-group="geo" data-sentiment="bear">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-bear">[利空]</span></div>
-                        <span class="news-meta">DIGITIMES · <span class="mono">2026-12-21 00:49</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMia0FVX3lxTFBiTEJoVWtDYXdKVzJOaG90UXN5b2xsWG1ESXpVRTFJQ2ZkNjdmWmwzaGtrN1BiSW1JWlJab0ZWckV2VlBvcEJyc1QtTnpIYlAxYjE3X1NhOS0xbDdsQkR2bFN5VTdEbmx1WUVR?oc=5" target="_blank" rel="noopener noreferrer">美國關稅不再是最大風險 南韓出口業更忌憚中國</a>
-                </article>
-                
-
-                <article class="news-item" data-group="geo" data-sentiment="bear">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-bear">[利空]</span></div>
-                        <span class="news-meta">壹蘋新聞網 · <span class="mono">2026-12-21 00:06</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMigAFBVV95cUxNTlFDN1dhN3I2T2t4aWtBNzFuR2ZaMk42RlJDNmdxb01OZmszWGR1ZTVHTjJwZ1NvSzNPWGJRblBpUkdsOEVvWWRUMTlFQmRucS1yRlBKdm5fUVU5bDFmcGlXMnluVEhUTWtXdU1vb2owUjgxSVFuWk9tZkxCTF9jeQ?oc=5" target="_blank" rel="noopener noreferrer">2026車市十大新聞｜美製車零關稅攪亂市場 全球車廠重思電動化路線</a>
-                </article>
-                
-
-                <article class="news-item" data-group="geo" data-sentiment="bear">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-bear">[利空]</span></div>
-                        <span class="news-meta">ENN台灣電報 · <span class="mono">2026-12-20 23:11</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMiOkFVX3lxTE9ra1I2dGk4dHNKV0lnVE04N216d1BfbmZMcXRYYklwcmFOak5mYnNrZVlLR3dtNGNzOUE?oc=5" target="_blank" rel="noopener noreferrer">關稅與補貼左右美國車市 專家估2027年製造成本恐攀升</a>
-                </article>
-                
-
-                <article class="news-item" data-group="geo" data-sentiment="bear">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-bear">[利空]</span><span class="geo-alert-pill">⚡ 突發警戒</span></div>
-                        <span class="news-meta">i-CABLE · <span class="mono">2026-12-20 23:02</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMi1AJBVV95cUxPQ3pwYWRfS0phb0tHMEh4VmpPUTFYUlpQQ25NZjU3SEZNUU81dXBFUUUyNGFLMUF1V251YzAxYWZ6Q2Z6R0RfZWtQTmRSVWtGUGl3a19lZ0NpWGFtRzZKUG1TOHlHb2RkZVhnb0p5dXpEYVRHSEVuOWRXdjJRb2lxdHJ3SkRWZUp5ZmlJMUZaMHFPamRHS0V4OGpWelBWTlhmbFFDSjc3dnRhaGZXblVLUUJNMnBQSjB6cW9mcnNiaTk3M2ZaQlpYQU1Gd3NFLXE1QlJIV0t4ZTdpSlh4TFRLaW5IZndDN2pPVUN3dHRtUk55bjVHTjFNRmNXTm1OcWpuNXpkWEo5ZlNfcVlKTUx5enFMTTRabUdzMmtmSW81T3BZeWZYWGZLc1JUcWJhaDZzemsxMWgtSWFhMllWQmVTR2haYlAwTFZyckJOY1B5NWxjdllf?oc=5" target="_blank" rel="noopener noreferrer">俄烏戰爭｜聖誕、新年「停火令」臨近雙方續開火 良十四世促恪守承諾</a>
-                </article>
-                
-
-                <article class="news-item" data-group="geo" data-sentiment="bear">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-bear">[利空]</span></div>
-                        <span class="news-meta">CARLINK鏈車網 · <span class="mono">2026-12-20 22:21</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMiW0FVX3lxTE5HZTR3c2xNd1V4enhmSGNYMzJWS2VHbWZWVXRGS3FwTm9jZXhpVE56a1Z1aWlIVUdlUmJrSUdMUEg1c0dIaENCTGREQkg0MGpHNTRCR2ZqRHo4RWs?oc=5" target="_blank" rel="noopener noreferrer">歐盟印度自貿簽了 汽車關稅110%分階段降至10% 電動車等到第5年</a>
-                </article>
-                
-
-                <article class="news-item" data-group="geo" data-sentiment="bear">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-bear">[利空]</span></div>
-                        <span class="news-meta">JUKSY 街星 · <span class="mono">2026-12-20 22:17</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMiTEFVX3lxTFB1RVlKbXVNRXluX1FmZk9LR3Nrb1dYT3paajB2b0tNdklVZ0drdUdLY2NYLWpMZGlsRkJ1WWpKOXZ6SU03czkwYUlfOWs?oc=5" target="_blank" rel="noopener noreferrer">《復仇者聯盟：秘密戰爭》完整劇情疑洩漏！陶比麥奎爾戲份吃重，網友正反方吵翻一次看！</a>
-                </article>
-                
-
-                <article class="news-item" data-group="geo" data-sentiment="bear">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-bear">[利空]</span></div>
-                        <span class="news-meta">香港01 · <span class="mono">2026-12-20 21:38</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMivANBVV95cUxOWFpLSFRXMzRRM1FNTkk5QVl2UzdIc0c3cl9sWUNKb1dRcVF2bzdObVprQmJ1X1E0ejJQSjBnVVB6UHYwM1YyRFZMYURBcGRBYjZCcG9UQWhoNzBuMDJWRTZFM21WNkpWX29FVmlDZ25KdXNJWnVNX0VDRklscVlpeDV2UjAxcHNJZUo0VFZtWHNjQ2hkRzFaenI0V0labXpHeElUZm00cWVLcGd5ZEd5Y3d3d0xmWnIzRDZwWncxcF9yeHU4WTd0NmNkMFFwTVFzQnVtMG1xVnhRRG16bHozWVdoalRlSkpxRV9LQXV0ejQ3UklfeHA4SENJMERKcWNVaGlEYTRwVUZxTWI0U3FLNVFZM3Rhcld3bUt1LVltRlYzWHlSN3hrc0ZTT2RzbjhlTjFaSUpEa2hIQmhDNnhOOHNYd2o5QU1BVWRUeGdnblU2d3U5U2xTRXFhYThST2dyNDJzZGxXS0tLTy1VMUhobkVUV2tOMmhJQ2lCMVhWNktkQlBqT3JrbXYzM2JXb2VPdGRSRWw3TWpPcEVtSm9BWjZ1Y1NaMElsb0hFS3I3ODZybEo0QVJSM1FLY3Y?oc=5" target="_blank" rel="noopener noreferrer">魯比奧：伊朗戰爭仍無解決進展 惟霍爾木茲海峽通航已恢復八成</a>
-                </article>
-                
-
-                <article class="news-item" data-group="geo" data-sentiment="neutral">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-neutral">[中性]</span></div>
-                        <span class="news-meta">RFI · <span class="mono">2026-12-20 21:35</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMitANBVV95cUxPaHRibnVhcENNZWI5LVJWRTRCZGpXcTczVTdNSWhOV1JNZzBKWjRMaUFlNE9Bc1FkVTRuSHZyYzQwMmxIcjY3ZnVkVFNmaS0xNDlxZEExamVjWUFIeUtNLTgyV05xRS10ckRjblJBZ0RNVzQySVRnVWtKOGo3X09pZFBscThHWHhEdTFHTUktLXQxS3h6TUNMOWdqdWoyTUJXNmtETllpSml4Sy14bk94MnhJdTZweHpPajlINkVaemtPREdZS1VoQmwweXowX3ZZU09tWVJZS1FPY05kWE84Yml4Smw2R2RVVlVsRkFDdzlneXZJeGYxX3VvV21iZUtTaFRPMS1ab0pSRXZVYnl5WmU4c2hNanJnN1RQaXJDMHB2XzRocWlaUlp4eGRyQUpxN3NzajBWU2xfS3FBTlJZVDlsUXVQTWR5UWlvZ3hHVG55UmNfcm1vbGhtV0xnb2dleS1Rczk5VHNweV9Mb1c2MmxjN1lvdERPZ2ozTjBNbWQ3cXdWUFZnNGRiQ0h4emREWThDVGVRRS1HOEZFbHVTcXdDa1FNSWtvbnBPaElXblFGb0Vh?oc=5" target="_blank" rel="noopener noreferrer">法國世界報 - 熊貓外交：中國讓世界各地動物園付出高昂代價</a>
-                </article>
-                </div>
-        </div>
-        <div class="news-column geo-column">
-          <div class="news-col-header"><div class="news-col-title">英文地緣政治與國際突發焦點</div><span class="date-chip">最新 8 則</span></div>
-          <div class="news-list">
-                <article class="news-item" data-group="geo" data-sentiment="bear">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-bear">[利空]</span></div>
-                        <span class="news-meta">The Washington Post · <span class="mono">2026-12-21 03:00</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMipAFBVV95cUxNWVFXLXExRkF2QnEtMXpmaWlqWnQ0azJZVjAzMlluVXlYbHFydS1iV0J1U0xUWmloMFM3cGxSRVYzU1piZ0xjZUowckdEYWlqQ2NTQmtOendOVThTbS1VQlhiazBqX1RuQ3N1YVhaMjgzVjhsclkyX0I1Q29GZWtGRy1leENKbV9ONlU2MnU2ZXlQUHd1YnNibnl4dC1uUmJVTUJxUA?oc=5" target="_blank" rel="noopener noreferrer">Opinion | Free trade, not tariffs, made the South Carolina miracle</a>
-                </article>
-                
-
-                <article class="news-item" data-group="geo" data-sentiment="neutral">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-neutral">[中性]</span></div>
-                        <span class="news-meta">Avian Flu Diary · <span class="mono">2026-12-21 02:59</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMigAFBVV95cUxOc0Z1OVpYN2tyRExKdDl6NVZDNnNkYkZMMlZIZV9QX0ZkRXBLR01FZkxIeGlCc0ZWRHFwX0RDcHQ2OWlMMy1Dd295dEZHZDQ2VWhSM0V1Mm1BN2VzanZsLVhaRUNQREtmNUxGYjQ2RDhySWw3Z0Y3cFgyVjBsbERRNQ?oc=5" target="_blank" rel="noopener noreferrer">WHO DON: Middle East respiratory syndrome (MERS) - China</a>
-                </article>
-                
-
-                <article class="news-item" data-group="geo" data-sentiment="bear">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-bear">[利空]</span></div>
-                        <span class="news-meta">San Antonio Express-News · <span class="mono">2026-12-21 02:47</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMirAFBVV95cUxOY0I0bXk0Y0FkMXJBUXhEZlR3MUQxVVoySmh0VjRNNTZ1V2FNTU50NHdGNmUycXJ6R21YNlVFQlBjZkk4YUc2LTM5UFFSWW9SZWxkSGdIZElfTDdvSEtka3FHdFNQY2tjd0sxMWxyYUlzM1hFVDVnZF9SMzhZVUZaX2NtUjBoNUhUWGZSeFJwckJEVXoyUnhDT1haeHJILXZIem9SWkdsbEhva2lJ?oc=5" target="_blank" rel="noopener noreferrer">Neither at war nor at peace, NATO weighs security needs on its eastern flank as new challenges loom</a>
-                </article>
-                
-
-                <article class="news-item" data-group="geo" data-sentiment="bear">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-bear">[利空]</span></div>
-                        <span class="news-meta">www.thenationalnews.com · <span class="mono">2026-12-21 02:41</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMiwgFBVV95cUxQOURWeUxBcmpfTnFoX1F2UUtOQUc3V0tDVkNpS3RvV1Q1dDA1aXBtSlpSSHZfYWtxSUxTakxKeEZHbVBIbG1qY3dUVDA3ZGE2WUhNWk9JWV9MWl9nNjJpNlpBMUQtT3NGR21UQ3RTS0xVN211NlpRWlhTeloyS2JLbUUtSEJiczhvNzBySVJ5WGpxVTNJMnFVaFowR19LenBkVENqTlBZN29pYlBjNE1faWVsOWQ1UEEybk1SVWdDMDgtdw?oc=5" target="_blank" rel="noopener noreferrer">Hecklers shout &#x27;end the war&#x27; as JD Vance speaks at conservative conference</a>
-                </article>
-                
-
-                <article class="news-item" data-group="geo" data-sentiment="neutral">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-neutral">[中性]</span></div>
-                        <span class="news-meta">EU Today · <span class="mono">2026-12-21 02:31</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMieEFVX3lxTFBNSW8tWHAtVE5ySm43cmI1WEhfQTNoT0dEN2VvN0VrRkFmR0ZrYkpMQmFEZV9lNFg5V1ZhbHJZaV9fc05MWTlycmJzWWgzVmNKOHhXajBqb1I3aVlDbHRGMmpVeUYtb1lsZEtGamY2MjJsN3B4RHZrag?oc=5" target="_blank" rel="noopener noreferrer">When Architecture Meets Geopolitics: Rome Explores a World Divided by Borders</a>
-                </article>
-                
-
-                <article class="news-item" data-group="geo" data-sentiment="bear">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-bear">[利空]</span></div>
-                        <span class="news-meta">Simple Flying · <span class="mono">2026-12-21 02:30</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMigwFBVV95cUxPRFRMUWpFdnNzaWFfYmJxV19aYTVMT3BmbjBhLUlLUElyNEZod2dabnJ4NEs5Y2NzQWI1OU9nTFYyMkdjWDZIMmFDNDJJczU0OG9MdDJMMWhQalI3MTIwUEhLT2JxRVFTc3oxMUtlTmlLdlBJQUdsRllONzZsUzdZbktxcw?oc=5" target="_blank" rel="noopener noreferrer">How Iran Defied Sanctions To Build A Secret Boeing Fleet</a>
-                </article>
-                
-
-                <article class="news-item" data-group="geo" data-sentiment="bear">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-bear">[利空]</span></div>
-                        <span class="news-meta">The Kyiv Independent · <span class="mono">2026-12-21 02:29</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMi7wFBVV95cUxOaFlQay1fbHpKS2dxWTdabWlhRkVBbGRGYkIxVXVtcjVTQXNMTk9vX19VS0R6N2wtNVNiY3pOZThLSm45RWVvQm1OV2JodHJKUmZzelFxTndYZU9rWnhOTFFDQTlzWUJhSF91WWZGZzFmUEEtVENlNXVEZTFwcTJrZzlaa295S1hHRGJ5U3BpS3NWd3pUS0FhdVNHQ0l1N3BEcFZVOEhrRmhOZ2dNRGxTWDVEOHVyei1iSjNCTTI0WHIySVRyaDRhSDBscXhFeVpCU3RGa1RQRVFoWEQ5VXJnZWRlMDQ3cTRGMDdYNDR4OA?oc=5" target="_blank" rel="noopener noreferrer">Ukraine war latest: Ukraine claims destruction of Crimean Bridge rail line in overnight attack as blackout hits occupied peninsula</a>
-                </article>
-                
-
-                <article class="news-item" data-group="geo" data-sentiment="bear">
-                    <div class="news-top">
-                        <div class="news-badges"><span class="news-badge tag-bear">[利空]</span></div>
-                        <span class="news-meta">Paulick Report · <span class="mono">2026-12-21 01:53</span></span>
-                    </div>
-                    <a class="news-link" href="https://news.google.com/rss/articles/CBMiwAFBVV95cUxNY3J2NmM5cVY3d0xYSDM4T2JvcF8wRm1ZNUtZc1lZOS1VSWlpZWJEUGlxRC1ISFNodjJlNUlDYXhrb0xUUDI4NWZOeGxTd3ZuWGtDREVBQ0pPUHByZG16YS1xTmh2aTM5VFRLbGtKVDdxeUNmUXV4ejZUakk5T2dBTTlRcERfV0pqU0VjTVBtWWVBSjQ0Zi05TzZmc2NRLWpOR3lWTjFGbnhrX1hoUFEyZ3hMVktiM1A1M0g3akFDcE4?oc=5" target="_blank" rel="noopener noreferrer">Fate Of War Likely For Oaklawn’s KY Derby Preps After Clear Springboard Mile Win</a>
-                </article>
-                </div>
-        </div>
+        <div class="news-column"><div class="metric-name">中文財經焦點（1 則）</div><article class="news-item" data-group="fin" data-sentiment="bull"><div class="news-top"><div class="news-badges"><span class="news-badge tag-bull">[利多]</span></div><span class="news-meta">經濟日報 · <span class="mono">2026-12-19 16:00</span></span></div><a class="news-link" href="https://news.google.com/rss/articles/CBMiWkFVX3lxTE1JT05OaEUxbGd2bHNfMVZnbGFTSGdUSXlSME5Mc1l3QXlKWGM2eWlnLU5wUF9IRC1QbUpDQnpmYmtZYVJUSVNnWUtad0p0ZmtDNWcyYzhtOVNrZ9IBX0FVX3lxTE1yUHhKYm0waExFUXk3TmVSbGk3WjlaaWV1UHYwWGszZWxOcFhnTU9DMkU3dENBMWhLbWluUHBQNnBTWVFhTjZEVkxEQmY3MkdhZUd4dmhvb3JuVE50SUs4?oc=5" target="_blank" rel="noopener noreferrer">費半狂飆5.99%點火！台股強彈逾1200點重返38K 台積電躍過5日線</a></article></div>
+        <div class="news-column"><div class="metric-name">英文國際焦點（5 則）</div><article class="news-item" data-group="fin" data-sentiment="bull"><div class="news-top"><div class="news-badges"><span class="news-badge tag-bull">[利多]</span></div><span class="news-meta">TipRanks · <span class="mono">2026-12-20 22:55</span></span></div><a class="news-link" href="https://news.google.com/rss/articles/CBMid0FVX3lxTE5LeTZHSGpfNHZyRERwS1N5bDBXS0JqaENZenZXTG9fNWk5QWFjU2lhdFk4c2FpY3p0em0wX0FYX25Ha1FqSDJKRHE0N2lNeHc3cVIxT3hENG1UQkczbG14Tm9IV2c3R1B5ZlhiMzZTR1dYM1dQNllr?oc=5" target="_blank" rel="noopener noreferrer">Market Currents: Rebound and Determined</a></article><article class="news-item" data-group="fin" data-sentiment="bull"><div class="news-top"><div class="news-badges"><span class="news-badge tag-bull">[利多]</span></div><span class="news-meta">Seeking Alpha · <span class="mono">2026-12-20 22:19</span></span></div><a class="news-link" href="https://news.google.com/rss/articles/CBMiigFBVV95cUxNZkFMRTB2bUxVNDRUUTdCZ0d6YTdTZjVuVDlubkVWTzd6R0VOWmU4eXppLUZFekhtX0ExUHRFTGdoekRDLUNFaU9WRndkYUZTWVZ1NTI4Y0E2MEdBOEQ0elJ4OFJKVkN2a19ReHpyUzd3SWFUa3gtV2FPR2ZUR19NWVdpOXJWWnFFcmc?oc=5" target="_blank" rel="noopener noreferrer">This December Rally Has One Major Problem (NASDAQ:SOXX)</a></article><article class="news-item" data-group="fin" data-sentiment="bull"><div class="news-top"><div class="news-badges"><span class="news-badge tag-bull">[利多]</span></div><span class="news-meta">뉴스웍스 · <span class="mono">2026-12-20 13:05</span></span></div><a class="news-link" href="https://news.google.com/rss/articles/CBMibEFVX3lxTE9wbHdJcFlTMW1obWw1NkdTQ3Y2TTVHRFJTZXpXb3BNZm4teG52SWx1cERlUWpuN1FSWFgtMVZ6ZkVMdllKdmFNa2ZoVkJnUjJVeGtWdUtLMF9PbkpFZGhHNFBMWkNGN2tmS2xoZg?oc=5" target="_blank" rel="noopener noreferrer">[Weekly Market Outlook] Focus on U.S. Inflation and South Korean Semiconductor Exports …Will the year-end Santa rally continue</a></article><article class="news-item" data-group="fin" data-sentiment="neutral"><div class="news-top"><div class="news-badges"><span class="news-badge tag-neutral">[中性]</span></div><span class="news-meta">Yahoo Finance · <span class="mono">2026-12-20 07:50</span></span></div><a class="news-link" href="https://news.google.com/rss/articles/CBMirAFBVV95cUxQOUl2SjJwcHh2UHhjTjFvSmYxa0tUM3dJbGZrSGlHMF9meGp0MXgwcnotczB5RkgyVTdVcHVURVlhZFBMaXppLW0xXzUwU1ZyaVdhUFZJaE5RckE3WGZ1Z0dsZnBtWm5XbXRkelZ6QjVIal9uZWQ0NnRnN2JGUW1kaGk5TTZjb2pTaHdIaHhNZ250enRwZExmZ3NxQ2xtZldrMnBYb2h6N24yWGJS?oc=5" target="_blank" rel="noopener noreferrer">Semiconductor Stocks Are Historically Cheap. Here Are the Top 5 to Buy for 2027, According to Select Wall Street Analysts.</a></article><article class="news-item" data-group="fin" data-sentiment="bull"><div class="news-top"><div class="news-badges"><span class="news-badge tag-bull">[利多]</span></div><span class="news-meta">The Business Times · <span class="mono">2026-12-19 08:19</span></span></div><a class="news-link" href="https://news.google.com/rss/articles/CBMi0AFBVV95cUxQOWEtdlpGclBkSmJ0Uk84ZFhsVXhUbjBIdXFaS25OQnpseVlEMnRodDBOSnlaZGFpN0I0WXFLYm4wUHNWTkwtUjduTVhUQXhUX3RZTGtQZk5vOElNenJ3eEhLWHl5dGtiLWotSERsdmNLRmJZNzNfTUtWYzBUWk1Fci01RkZjN2lCWHlZUTBOb0N6SmpmMXg3TXU4VjRuYTQxQnFLa1cxRHh2dDNjODZHZktzU3pzVEtPLWNqejFoOEx3TWlCVVYtTmlhWVlWYTVx?oc=5" target="_blank" rel="noopener noreferrer">US stocks close higher for third day but Micron weighs on chip rally</a></article></div>
       </div>
     </section>
 
-    <footer>
-      資料來源：Yahoo Finance（yfinance）、台灣期交所（TAIFEX）與 Google News RSS｜本儀表板僅供盤前量化與情緒研究參考，不構成任何投資建議。
-    </footer>
-  </div>
+    <section class="section-block">
+      <h2 class="section-heading">地緣政治與總經風險雷達（僅保留經濟關聯白名單、獨立影響信心度）</h2>
+      <div class="news-grid">
+        <div class="news-column"><div class="metric-name">中文地緣與總經焦點（8 則）</div><article class="news-item" data-group="geo" data-sentiment="bear"><div class="news-top"><div class="news-badges"><span class="news-badge tag-bear">[利空]</span></div><span class="news-meta">工商時報 · <span class="mono">2026-12-21 03:00</span></span></div><a class="news-link" href="https://news.google.com/rss/articles/CBMiX0FVX3lxTE5Tci15cU4tVFpmejlFZUxNbXRmSjRYX3RYbkQ3WDFzOGQwQXU5ZV9FOFJVZ1pzQ1REeDJ6OXNCNm1HWlh6SjJTejBtblNMVVR2U1BOMW54NW9lUmxIRTVv?oc=5" target="_blank" rel="noopener noreferrer">12/24經部訪機械業者闡關稅優勢- 日報</a></article><article class="news-item" data-group="geo" data-sentiment="bear"><div class="news-top"><div class="news-badges"><span class="news-badge tag-bear">[利空]</span></div><span class="news-meta">DIGITIMES · <span class="mono">2026-12-21 00:49</span></span></div><a class="news-link" href="https://news.google.com/rss/articles/CBMia0FVX3lxTFBiTEJoVWtDYXdKVzJOaG90UXN5b2xsWG1ESXpVRTFJQ2ZkNjdmWmwzaGtrN1BiSW1JWlJab0ZWckV2VlBvcEJyc1QtTnpIYlAxYjE3X1NhOS0xbDdsQkR2bFN5VTdEbmx1WUVR?oc=5" target="_blank" rel="noopener noreferrer">美國關稅不再是最大風險 南韓出口業更忌憚中國</a></article><article class="news-item" data-group="geo" data-sentiment="bear"><div class="news-top"><div class="news-badges"><span class="news-badge tag-bear">[利空]</span></div><span class="news-meta">壹蘋新聞網 · <span class="mono">2026-12-21 00:06</span></span></div><a class="news-link" href="https://news.google.com/rss/articles/CBMigAFBVV95cUxNTlFDN1dhN3I2T2t4aWtBNzFuR2ZaMk42RlJDNmdxb01OZmszWGR1ZTVHTjJwZ1NvSzNPWGJRblBpUkdsOEVvWWRUMTlFQmRucS1yRlBKdm5fUVU5bDFmcGlXMnluVEhUTWtXdU1vb2owUjgxSVFuWk9tZkxCTF9jeQ?oc=5" target="_blank" rel="noopener noreferrer">2026車市十大新聞｜美製車零關稅攪亂市場 全球車廠重思電動化路線</a></article><article class="news-item" data-group="geo" data-sentiment="bear"><div class="news-top"><div class="news-badges"><span class="news-badge tag-bear">[利空]</span></div><span class="news-meta">ENN台灣電報 · <span class="mono">2026-12-20 23:11</span></span></div><a class="news-link" href="https://news.google.com/rss/articles/CBMiOkFVX3lxTE9ra1I2dGk4dHNKV0lnVE04N216d1BfbmZMcXRYYklwcmFOak5mYnNrZVlLR3dtNGNzOUE?oc=5" target="_blank" rel="noopener noreferrer">關稅與補貼左右美國車市 專家估2027年製造成本恐攀升</a></article><article class="news-item" data-group="geo" data-sentiment="bear"><div class="news-top"><div class="news-badges"><span class="news-badge tag-bear">[利空]</span></div><span class="news-meta">CARLINK鏈車網 · <span class="mono">2026-12-20 22:21</span></span></div><a class="news-link" href="https://news.google.com/rss/articles/CBMiW0FVX3lxTE5HZTR3c2xNd1V4enhmSGNYMzJWS2VHbWZWVXRGS3FwTm9jZXhpVE56a1Z1aWlIVUdlUmJrSUdMUEg1c0dIaENCTGREQkg0MGpHNTRCR2ZqRHo4RWs?oc=5" target="_blank" rel="noopener noreferrer">歐盟印度自貿簽了 汽車關稅110%分階段降至10% 電動車等到第5年</a></article><article class="news-item" data-group="geo" data-sentiment="neutral"><div class="news-top"><div class="news-badges"><span class="news-badge tag-neutral">[中性]</span></div><span class="news-meta">RFI · <span class="mono">2026-12-20 21:35</span></span></div><a class="news-link" href="https://news.google.com/rss/articles/CBMitANBVV95cUxPaHRibnVhcENNZWI5LVJWRTRCZGpXcTczVTdNSWhOV1JNZzBKWjRMaUFlNE9Bc1FkVTRuSHZyYzQwMmxIcjY3ZnVkVFNmaS0xNDlxZEExamVjWUFIeUtNLTgyV05xRS10ckRjblJBZ0RNVzQySVRnVWtKOGo3X09pZFBscThHWHhEdTFHTUktLXQxS3h6TUNMOWdqdWoyTUJXNmtETllpSml4Sy14bk94MnhJdTZweHpPajlINkVaemtPREdZS1VoQmwweXowX3ZZU09tWVJZS1FPY05kWE84Yml4Smw2R2RVVlVsRkFDdzlneXZJeGYxX3VvV21iZUtTaFRPMS1ab0pSRXZVYnl5WmU4c2hNanJnN1RQaXJDMHB2XzRocWlaUlp4eGRyQUpxN3NzajBWU2xfS3FBTlJZVDlsUXVQTWR5UWlvZ3hHVG55UmNfcm1vbGhtV0xnb2dleS1Rczk5VHNweV9Mb1c2MmxjN1lvdERPZ2ozTjBNbWQ3cXdWUFZnNGRiQ0h4emREWThDVGVRRS1HOEZFbHVTcXdDa1FNSWtvbnBPaElXblFGb0Vh?oc=5" target="_blank" rel="noopener noreferrer">法國世界報 - 熊貓外交：中國讓世界各地動物園付出高昂代價</a></article><article class="news-item" data-group="geo" data-sentiment="bear"><div class="news-top"><div class="news-badges"><span class="news-badge tag-bear">[利空]</span></div><span class="news-meta">蕃新聞 · <span class="mono">2026-12-20 21:00</span></span></div><a class="news-link" href="https://news.google.com/rss/articles/CBMiUkFVX3lxTE1nZldLeURZazB1SW5nR2J0N2R1aU9tUi1EZUloV2V2S0JOcEdIZjJTdU9aQzVEUmgxV1dhWXc3OUF4VS1XMlowNkxMQUwxV0o5Rmc?oc=5" target="_blank" rel="noopener noreferrer">菲律賓關稅委員會建議對進口米課20%防衛稅三年</a></article><article class="news-item" data-group="geo" data-sentiment="neutral"><div class="news-top"><div class="news-badges"><span class="news-badge tag-neutral">[中性]</span></div><span class="news-meta">BigGo 財經 · <span class="mono">2026-12-20 20:55</span></span></div><a class="news-link" href="https://news.google.com/rss/articles/CBMiekFVX3lxTE9vb2MxWjBXYVFRclo5ekt3T2phQW1idDA1UVlYanFtQWY2amNUd2QyYVV5MmdyQmxmV2FuVHN2c0xzSFZwdDhTQ3hJbDEtZFVhRlZmVWRRdmxvcTU4ajNuZms5VEpvcGFta0Z2d3BsdjJBS2JjMjNLdWdR?oc=5" target="_blank" rel="noopener noreferrer">高盛：油價定價邏輯已切換，布倫特原油2027年底看至70美元上端</a></article></div>
+        <div class="news-column"><div class="metric-name">英文地緣與總經焦點（0 則）</div><div class="news-empty">近 48 小時內無符合條件的新聞。</div></div>
+      </div>
+    </section>
+  </main>
 
-  <script>
-    const CHART_DATA = {"twii_dates": ["2026-09-17", "2026-09-18", "2026-09-21", "2026-09-22", "2026-09-23", "2026-09-24", "2026-09-29", "2026-09-30", "2026-10-01", "2026-10-02", "2026-10-05", "2026-10-06", "2026-10-07", "2026-10-08", "2026-10-12", "2026-10-13", "2026-10-14", "2026-10-15", "2026-10-16", "2026-10-19", "2026-10-20", "2026-10-21", "2026-10-22", "2026-10-27", "2026-10-28", "2026-10-29", "2026-10-30", "2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-06", "2026-11-09", "2026-11-10", "2026-11-11", "2026-11-12", "2026-11-13", "2026-11-16", "2026-11-17", "2026-11-18", "2026-11-19", "2026-11-20", "2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18"], "twii_close": [46288.0, 47180.75, 47718.84, 47800.17, 48157.29, 48024.6, 47631.96, 47940.13, 48353.49, 48475.74, 49712.04, 49822.55, 49806.37, 49313.44, 49301.96, 48341.31, 48625.83, 46969.87, 47111.26, 46822.08, 46292.93, 46887.77, 46041.43, 46096.23, 47035.58, 46368.33, 45211.83, 44920.14, 43307.54, 42948.91, 41574.72, 39701.64, 41661.7, 42711.92, 44257.15, 43091.87, 43675.12, 41040.08, 40092.11, 40194.91, 38426.89, 36033.29, 36811.89, 40122.35, 38195.43, 39151.81, 39308.08, 41119.55, 41540.04, 41252.01, 42043.09, 40963.46, 38886.28, 38976.81, 38633.29, 38880.12, 36814.39, 37028.17, 36102.06, 36866.52, 38267.23, 38437.38], "twii_ma5": [45939.15, 46138.33, 46509.6, 46967.33, 47429.01, 47776.33, 47866.57, 47910.83, 48021.49, 48085.18, 48422.67, 48860.79, 49234.04, 49426.03, 49591.27, 49317.13, 49077.78, 48510.48, 48070.05, 47574.07, 47164.39, 46816.78, 46631.09, 46428.09, 46470.79, 46485.87, 46150.68, 45926.42, 45368.68, 44551.35, 43592.63, 42490.59, 41838.9, 41719.78, 41981.43, 42284.86, 43079.55, 42955.23, 42431.27, 41618.82, 40685.82, 39157.46, 38311.82, 38317.87, 37917.97, 38062.95, 38717.91, 39579.44, 39862.98, 40474.3, 41052.55, 41383.63, 40936.98, 40424.33, 39900.59, 39267.99, 38438.18, 38066.56, 37491.61, 37138.25, 37015.67, 37340.27], "twii_ma20": [46159.89, 46257.71, 46405.53, 46537.07, 46653.3, 46755.77, 46820.8, 46911.38, 46981.62, 47097.17, 47289.89, 47453.46, 47577.47, 47687.85, 47793.78, 47863.82, 47985.87, 48041.24, 48121.22, 48169.88, 48170.13, 48155.48, 48071.61, 47986.41, 47930.33, 47847.51, 47726.51, 47575.51, 47323.21, 47046.87, 46640.0, 46133.96, 45726.72, 45396.65, 45144.41, 44881.94, 44634.4, 44337.91, 43986.95, 43655.6, 43262.29, 42719.57, 42258.09, 41959.4, 41517.39, 41156.56, 40861.38, 40671.35, 40582.97, 40498.13, 40521.55, 40584.64, 40445.87, 40259.11, 39977.92, 39767.33, 39424.29, 39223.7, 39024.2, 38857.78, 38849.79, 38970.0], "twii_ma60": [45156.82, 45172.25, 45224.7, 45271.37, 45305.23, 45321.99, 45336.78, 45356.11, 45386.06, 45436.0, 45502.3, 45576.76, 45650.53, 45726.78, 45787.96, 45833.23, 45932.47, 46007.81, 46055.78, 46089.05, 46113.09, 46166.97, 46207.09, 46281.97, 46398.58, 46505.83, 46540.7, 46566.26, 46565.37, 46537.66, 46490.63, 46415.23, 46360.77, 46320.63, 46299.61, 46250.79, 46215.19, 46134.9, 46047.96, 45972.55, 45864.1, 45710.92, 45578.41, 45494.29, 45367.01, 45253.28, 45136.23, 45052.75, 44962.6, 44880.72, 44817.15, 44724.02, 44583.35, 44447.87, 44305.37, 44171.03, 44014.85, 43867.62, 43710.79, 43561.09, 43427.41, 43281.68], "compare_dates": ["2026-09-17", "2026-09-18", "2026-09-21", "2026-09-22", "2026-09-23", "2026-09-24", "2026-09-25", "2026-09-28", "2026-09-29", "2026-09-30", "2026-10-01", "2026-10-02", "2026-10-05", "2026-10-06", "2026-10-07", "2026-10-08", "2026-10-09", "2026-10-12", "2026-10-13", "2026-10-14", "2026-10-15", "2026-10-16", "2026-10-19", "2026-10-20", "2026-10-21", "2026-10-22", "2026-10-23", "2026-10-26", "2026-10-27", "2026-10-28", "2026-10-29", "2026-10-30", "2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-06", "2026-11-09", "2026-11-10", "2026-11-11", "2026-11-12", "2026-11-13", "2026-11-16", "2026-11-17", "2026-11-18", "2026-11-19", "2026-11-20", "2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18"], "compare_twii_close": [46288.0, 47180.75, 47718.84, 47800.17, 48157.29, 48024.6, null, null, 47631.96, 47940.13, 48353.49, 48475.74, 49712.04, 49822.55, 49806.37, 49313.44, null, 49301.96, 48341.31, 48625.83, 46969.87, 47111.26, 46822.08, 46292.93, 46887.77, 46041.43, null, null, 46096.23, 47035.58, 46368.33, 45211.83, 44920.14, 43307.54, 42948.91, 41574.72, 39701.64, 41661.7, 42711.92, 44257.15, 43091.87, 43675.12, 41040.08, 40092.11, 40194.91, 38426.89, 36033.29, 36811.89, 40122.35, 38195.43, 39151.81, 39308.08, 41119.55, 41540.04, 41252.01, 42043.09, 40963.46, 38886.28, 38976.81, 38633.29, 38880.12, 36814.39, 37028.17, 36102.06, 36866.52, 38267.23, 38437.38], "compare_tsm_close": [430.26, 434.67, 445.14, 452.0, 446.57, 451.15, 450.61, 452.88, 456.94, 456.19, 459.2, 472.78, 485.8, 482.3, 472.2, 457.99, 453.31, 444.35, 445.12, 430.0, 422.25, 412.61, 420.22, 425.08, 431.89, 412.35, 418.51, 424.37, 436.87, 439.51, 431.81, 406.13, 398.63, 404.8, 395.75, 353.1, 375.44, 388.62, 396.48, 413.35, 405.49, 398.73, 373.45, 359.69, 362.62, 352.09, 318.71, 363.6, 349.2, 342.34, null, 353.34, 365.37, 378.32, 370.61, 376.05, 358.41, 340.8, 337.64, 341.43, 324.26, 330.97, 323.2, 317.41, 333.4, 357.07, 355.06], "compare_twii_pct": [0.0, 1.93, 3.09, 3.27, 4.04, 3.75, null, null, 2.9, 3.57, 4.46, 4.73, 7.4, 7.64, 7.6, 6.54, null, 6.51, 4.44, 5.05, 1.47, 1.78, 1.15, 0.01, 1.3, -0.53, null, null, -0.41, 1.62, 0.17, -2.32, -2.96, -6.44, -7.21, -10.18, -14.23, -9.99, -7.73, -4.39, -6.9, -5.64, -11.34, -13.39, -13.16, -16.98, -22.15, -20.47, -13.32, -17.48, -15.42, -15.08, -11.17, -10.26, -10.88, -9.17, -11.5, -15.99, -15.8, -16.54, -16.0, -20.47, -20.0, -22.01, -20.35, -17.33, -16.96], "compare_tsm_pct": [0.0, 1.02, 3.46, 5.05, 3.79, 4.86, 4.73, 5.26, 6.2, 6.03, 6.73, 9.88, 12.91, 12.1, 9.75, 6.44, 5.36, 3.27, 3.45, -0.06, -1.86, -4.1, -2.33, -1.2, 0.38, -4.16, -2.73, -1.37, 1.54, 2.15, 0.36, -5.61, -7.35, -5.92, -8.02, -17.93, -12.74, -9.68, -7.85, -3.93, -5.76, -7.33, -13.2, -16.4, -15.72, -18.17, -25.93, -15.49, -18.84, -20.43, null, -17.88, -15.08, -12.07, -13.86, -12.6, -16.7, -20.79, -21.53, -20.65, -24.64, -23.08, -24.88, -26.23, -22.51, -17.01, -17.48], "qqq_dates": ["2026-09-17", "2026-09-18", "2026-09-21", "2026-09-22", "2026-09-23", "2026-09-24", "2026-09-25", "2026-09-28", "2026-09-29", "2026-09-30", "2026-10-01", "2026-10-02", "2026-10-05", "2026-10-06", "2026-10-07", "2026-10-08", "2026-10-09", "2026-10-12", "2026-10-13", "2026-10-14", "2026-10-15", "2026-10-16", "2026-10-19", "2026-10-20", "2026-10-21", "2026-10-22", "2026-10-23", "2026-10-26", "2026-10-27", "2026-10-28", "2026-10-29", "2026-10-30", "2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-06", "2026-11-09", "2026-11-10", "2026-11-11", "2026-11-12", "2026-11-13", "2026-11-16", "2026-11-17", "2026-11-18", "2026-11-19", "2026-11-20", "2026-11-23", "2026-11-24", "2026-11-25", "2026-11-27", "2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18"], "qqq_close": [716.92, 721.45, 741.47, 747.46, 741.21, 741.1, 744.5, 736.53, 737.93, 739.77, 742.03, 749.58, 756.2, 759.66, 757.73, 747.58, 751.27, 746.04, 743.57, 728.95, 728.0, 709.8, 718.36, 717.63, 725.2, 704.47, 704.4, 712.2, 721.25, 725.61, 715.34, 690.49, 681.09, 685.28, 691.95, 647.05, 656.1, 679.35, 674.76, 690.38, 688.17, 679.89, 661.75, 656.95, 659.51, 645.04, 608.45, 651.03, 638.1, 633.93, 650.99, 658.15, 670.01, 666.26, 672.16, 654.41, 644.16, 649.73, 653.69, 632.6, 640.57, 631.8, 626.53, 638.94, 667.39, 677.9], "qqq_ma5": [710.05, 711.36, 717.82, 726.4, 733.7, 738.54, 743.15, 742.16, 740.25, 739.97, 740.15, 741.17, 745.1, 749.45, 753.04, 754.15, 754.49, 752.46, 749.24, 743.48, 739.57, 731.27, 725.74, 720.55, 719.8, 715.09, 714.01, 712.78, 713.5, 713.59, 715.76, 712.98, 706.76, 699.56, 692.83, 679.17, 672.29, 671.95, 669.84, 669.53, 677.75, 682.51, 678.99, 675.43, 669.25, 660.63, 646.34, 644.2, 640.43, 635.31, 636.5, 646.44, 650.24, 655.87, 663.51, 664.2, 661.4, 657.34, 654.83, 646.92, 644.15, 641.68, 637.04, 634.09, 641.05, 648.51], "qqq_ma20": [712.71, 713.24, 714.64, 716.69, 718.22, 719.7, 720.87, 721.88, 722.94, 724.54, 726.18, 727.78, 729.64, 731.71, 733.78, 735.72, 737.54, 739.38, 741.34, 742.55, 743.1, 742.52, 741.36, 739.87, 739.07, 737.24, 735.24, 734.02, 733.18, 732.48, 731.14, 728.19, 724.43, 720.71, 717.42, 712.4, 707.64, 704.3, 700.86, 698.94, 696.94, 695.45, 692.62, 689.58, 686.3, 683.33, 678.53, 675.47, 671.31, 666.73, 663.51, 661.9, 661.34, 660.39, 659.4, 659.77, 659.17, 657.69, 656.64, 653.75, 651.37, 648.96, 647.2, 646.3, 646.7, 648.34], "qqq_ma60": [711.25, 711.43, 711.85, 712.53, 712.81, 712.89, 713.21, 713.61, 713.87, 714.37, 714.88, 715.32, 715.83, 716.63, 717.26, 717.76, 718.52, 719.36, 720.15, 720.49, 720.86, 721.16, 721.73, 722.32, 723.15, 723.86, 724.21, 724.61, 724.97, 725.0, 724.96, 724.56, 723.86, 723.27, 722.83, 721.55, 720.28, 719.42, 718.5, 718.05, 717.58, 717.07, 716.21, 715.38, 714.53, 713.42, 711.55, 710.46, 709.15, 707.92, 706.95, 705.95, 705.14, 704.27, 703.53, 702.63, 701.45, 700.46, 699.61, 698.41, 697.14, 695.64, 693.73, 691.92, 690.69, 689.64], "tech_compare_dates": ["2026-09-17", "2026-09-18", "2026-09-21", "2026-09-22", "2026-09-23", "2026-09-24", "2026-09-25", "2026-09-28", "2026-09-29", "2026-09-30", "2026-10-01", "2026-10-02", "2026-10-05", "2026-10-06", "2026-10-07", "2026-10-08", "2026-10-09", "2026-10-12", "2026-10-13", "2026-10-14", "2026-10-15", "2026-10-16", "2026-10-19", "2026-10-20", "2026-10-21", "2026-10-22", "2026-10-23", "2026-10-26", "2026-10-27", "2026-10-28", "2026-10-29", "2026-10-30", "2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-06", "2026-11-09", "2026-11-10", "2026-11-11", "2026-11-12", "2026-11-13", "2026-11-16", "2026-11-17", "2026-11-18", "2026-11-19", "2026-11-20", "2026-11-23", "2026-11-24", "2026-11-25", "2026-11-27", "2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18"], "tech_compare_pct": {"QQQ": [0.0, 0.63, 3.42, 4.26, 3.39, 3.37, 3.85, 2.74, 2.93, 3.19, 3.5, 4.56, 5.48, 5.96, 5.69, 4.28, 4.79, 4.06, 3.72, 1.68, 1.55, -0.99, 0.2, 0.1, 1.15, -1.74, -1.75, -0.66, 0.6, 1.21, -0.22, -3.69, -5.0, -4.41, -3.48, -9.75, -8.48, -5.24, -5.88, -3.7, -4.01, -5.17, -7.7, -8.36, -8.01, -10.03, -15.13, -9.19, -10.99, -11.58, -9.2, -8.2, -6.54, -7.07, -6.24, -8.72, -10.15, -9.37, -8.82, -11.76, -10.65, -11.87, -12.61, -10.88, -6.91, -5.44], "^SOX": [0.0, 2.78, 7.19, 9.4, 8.06, 7.7, 9.22, 7.46, 8.88, 8.87, 10.6, 13.25, 13.56, 13.95, 12.64, 8.83, 8.39, 5.49, 5.25, 0.73, -0.16, -3.98, -2.44, -2.72, -0.81, -7.48, -7.07, -4.45, -1.01, 0.73, -0.7, -7.85, -10.96, -8.61, -11.47, -22.31, -19.05, -13.5, -13.8, -8.93, -9.42, -12.53, -17.15, -16.87, -16.78, -18.79, -27.51, -17.34, -23.85, -24.35, -20.8, -18.63, -14.8, -17.01, -13.77, -19.29, -22.48, -22.98, -20.44, -24.18, -20.96, -23.39, -23.79, -19.22, -12.24, -12.11], "NVDA": [0.0, 1.34, 3.67, 4.34, 2.81, 2.39, 2.61, 4.34, 3.59, 4.12, 5.25, 6.66, 8.92, 9.07, 8.27, 5.08, 4.53, 3.18, 4.19, 0.89, -0.96, -2.38, -1.03, -1.31, 1.2, -3.25, -3.82, -1.52, -0.64, -1.81, -2.59, -6.7, -7.88, -5.77, -8.76, -17.21, -14.91, -18.54, -23.0, -20.79, -24.23, -25.75, -28.81, -29.12, -31.18, -33.45, -42.77, -24.75, -29.16, -31.93, -31.39, -30.45, -28.57, -30.83, -31.35, -36.71, -40.33, -40.8, -39.45, -42.75, -41.86, -43.64, -45.65, -43.8, -37.19, -35.62], "AVGO": [0.0, 2.97, 4.42, 4.96, 2.21, 0.88, 1.59, 0.65, 2.25, 1.12, -1.05, 2.26, 4.38, 8.21, 8.41, 3.7, 4.1, 2.14, 2.88, -0.3, -0.86, -5.34, -3.66, -3.72, -2.74, -6.93, -7.38, -5.22, -1.43, 1.3, -0.66, -6.11, -7.22, -4.37, -6.28, -16.06, -15.44, -8.01, -4.41, -0.6, 4.91, -0.08, -4.0, -1.64, 1.94, -0.19, -12.35, -9.72, -13.31, -13.37, -10.07, -6.62, -1.57, -2.0, -0.93, -8.67, -10.68, -10.15, -8.91, -7.09, 1.01, 0.24, 0.76, 3.85, 12.02, 12.6], "TSM": [0.0, 1.02, 3.46, 5.05, 3.79, 4.86, 4.73, 5.26, 6.2, 6.03, 6.73, 9.88, 12.91, 12.1, 9.75, 6.44, 5.36, 3.27, 3.45, -0.06, -1.86, -4.1, -2.33, -1.2, 0.38, -4.16, -2.73, -1.37, 1.54, 2.15, 0.36, -5.61, -7.35, -5.92, -8.02, -17.93, -12.74, -9.68, -7.85, -3.93, -5.76, -7.33, -13.2, -16.4, -15.72, -18.17, -25.93, -15.49, -18.84, -20.43, -17.88, -15.08, -12.07, -13.86, -12.6, -16.7, -20.79, -21.53, -20.65, -24.64, -23.08, -24.88, -26.23, -22.51, -17.01, -17.48]}, "hist_dates": ["2026-12-18", "2026-12-21"], "hist_tw_score": [88, 64], "hist_tech_score": [79, 53], "hist_twii": [38267.23, 38437.38], "hist_qqq": [665.08, 677.9]};
-    Chart.defaults.color = '#94a3b8';
-    Chart.defaults.borderColor = 'rgba(34, 50, 79, 0.7)';
-    Chart.defaults.font.family = '"Noto Sans TC", "JetBrains Mono", sans-serif';
+  <!-- ==================== 美股科技分頁 ==================== -->
+  <main class="tab-pane" id="pane-tech">
+    <section class="bridge-card">
+      <div class="metric-name">🇺🇸 美股科技綜合判定：偏多（63 / 100 分）</div>
+      <div class="metric-symbol">科技盤勢與估值 68.5 分 × 70% ＋ AI 科技新聞 50.0 分 × 30%</div>
+    </section>
+    <div class="metrics-grid-3"><div class="metric-card"><div class="metric-header"><div><div class="metric-name">納斯達克 100 ETF</div><div class="metric-symbol">QQQ · 美股科技股核心指標</div></div><span class="date-chip">2026-12-18</span></div><div class="metric-price mono">677.90 <span class="unit">USD</span></div><div class="metric-change mono tw-up">▲ +1.57% (+10.51)</div></div><div class="metric-card"><div class="metric-header"><div><div class="metric-name">費城半導體指數</div><div class="metric-symbol">^SOX · AI 與晶片產業晴雨表</div></div><span class="date-chip">2026-12-18</span></div><div class="metric-price mono">10,194.41 <span class="unit">點</span></div><div class="metric-change mono tw-up">▲ +0.14% (+14.38)</div></div><div class="metric-card"><div class="metric-header"><div><div class="metric-name">小那斯達克期貨</div><div class="metric-symbol">NQ=F · 電子盤即時情緒</div></div><span class="date-chip">2026-12-18</span></div><div class="metric-price mono">28,118.25 <span class="unit">點</span></div><div class="metric-change mono tw-up">▲ +2.67% (+732.50)</div></div><div class="metric-card"><div class="metric-header"><div><div class="metric-name">美 10 年債殖利率</div><div class="metric-symbol">^TNX · 走高壓抑科技股估值</div></div><span class="date-chip">2026-12-18</span></div><div class="metric-price mono">4.98 <span class="unit">%</span></div><div class="metric-change mono tw-up">▲ +0.16% (+0.01)</div></div><div class="metric-card"><div class="metric-header"><div><div class="metric-name">美元指數 (DXY)</div><div class="metric-symbol">DX-Y.NYB · 強美元壓抑跨國科技獲利</div></div><span class="date-chip">2026-12-18</span></div><div class="metric-price mono">106.29 <span class="unit">點</span></div><div class="metric-change mono tw-up">▲ +0.23% (+0.24)</div></div><div class="metric-card"><div class="metric-header"><div><div class="metric-name">VIX 恐慌指數</div><div class="metric-symbol">^VIX · 高於 25 屬波動警戒</div></div><span class="date-chip">2026-12-18</span></div><div class="metric-price mono">17.39 <span class="unit">點</span></div><div class="metric-change mono tw-down">▼ -14.67% (-2.99)</div></div></div>
+    <div class="tw-grid"><div class="tw-card"><div class="tw-card-top"><div><div class="metric-name">輝達 Nvidia <span class="sym-inline">NVDA</span></div><div class="metric-symbol">最新交易日：2026-12-18</div></div></div><div class="tw-price-row"><div class="tw-price mono">141.22 <span class="unit">USD</span></div><div class="metric-change mono tw-up">▲ +2.50%</div></div><div class="ma-grid mono"><div class="ma-item"><span class="ma-label">MA5</span><span>129.02</span></div><div class="ma-item"><span class="ma-label">MA20</span><span>139.39</span></div><div class="ma-item"><span class="ma-label">MA60</span><span>183.79</span></div><div class="ma-item"><span class="ma-label">14日 RSI</span><span><span class="rsi-tag rsi-mid">46.1</span></span></div></div></div><div class="tw-card"><div class="tw-card-top"><div><div class="metric-name">博通 Broadcom <span class="sym-inline">AVGO</span></div><div class="metric-symbol">最新交易日：2026-12-18</div></div></div><div class="tw-price-row"><div class="tw-price mono">391.05 <span class="unit">USD</span></div><div class="metric-change mono tw-up">▲ +0.51%</div></div><div class="ma-grid mono"><div class="ma-item"><span class="ma-label">MA5</span><span>367.77</span></div><div class="ma-item"><span class="ma-label">MA20</span><span>332.55</span></div><div class="ma-item"><span class="ma-label">MA60</span><span>338.69</span></div><div class="ma-item"><span class="ma-label">14日 RSI</span><span><span class="rsi-tag rsi-mid">67.5</span></span></div></div></div><div class="tw-card"><div class="tw-card-top"><div><div class="metric-name">台積電 ADR <span class="sym-inline">TSM</span></div><div class="metric-symbol">最新交易日：2026-12-18</div></div></div><div class="tw-price-row"><div class="tw-price mono">355.06 <span class="unit">USD</span></div><div class="metric-change mono tw-down">▼ -0.56%</div></div><div class="ma-grid mono"><div class="ma-item"><span class="ma-label">MA5</span><span>337.23</span></div><div class="ma-item"><span class="ma-label">MA20</span><span>346.86</span></div><div class="ma-item"><span class="ma-label">MA60</span><span>396.95</span></div><div class="ma-item"><span class="ma-label">14日 RSI</span><span><span class="rsi-tag rsi-mid">49.4</span></span></div></div></div><div class="tw-card"><div class="tw-card-top"><div><div class="metric-name">蘋果 Apple <span class="sym-inline">AAPL</span></div><div class="metric-symbol">最新交易日：2026-12-18</div></div></div><div class="tw-price-row"><div class="tw-price mono">337.76 <span class="unit">USD</span></div><div class="metric-change mono tw-up">▲ +2.75%</div></div><div class="ma-grid mono"><div class="ma-item"><span class="ma-label">MA5</span><span>330.68</span></div><div class="ma-item"><span class="ma-label">MA20</span><span>344.90</span></div><div class="ma-item"><span class="ma-label">MA60</span><span>343.74</span></div><div class="ma-item"><span class="ma-label">14日 RSI</span><span><span class="rsi-tag rsi-mid">45.4</span></span></div></div></div><div class="tw-card"><div class="tw-card-top"><div><div class="metric-name">微軟 Microsoft <span class="sym-inline">MSFT</span></div><div class="metric-symbol">最新交易日：2026-12-18</div></div></div><div class="tw-price-row"><div class="tw-price mono">452.15 <span class="unit">USD</span></div><div class="metric-change mono tw-up">▲ +2.95%</div></div><div class="ma-grid mono"><div class="ma-item"><span class="ma-label">MA5</span><span>432.82</span></div><div class="ma-item"><span class="ma-label">MA20</span><span>462.56</span></div><div class="ma-item"><span class="ma-label">MA60</span><span>504.60</span></div><div class="ma-item"><span class="ma-label">14日 RSI</span><span><span class="rsi-tag rsi-mid">43.2</span></span></div></div></div><div class="tw-card"><div class="tw-card-top"><div><div class="metric-name">Google Alphabet <span class="sym-inline">GOOGL</span></div><div class="metric-symbol">最新交易日：2026-12-18</div></div></div><div class="tw-price-row"><div class="tw-price mono">282.49 <span class="unit">USD</span></div><div class="metric-change mono tw-up">▲ +0.92%</div></div><div class="ma-grid mono"><div class="ma-item"><span class="ma-label">MA5</span><span>271.51</span></div><div class="ma-item"><span class="ma-label">MA20</span><span>279.58</span></div><div class="ma-item"><span class="ma-label">MA60</span><span>305.35</span></div><div class="ma-item"><span class="ma-label">14日 RSI</span><span><span class="rsi-tag rsi-mid">49.4</span></span></div></div></div><div class="tw-card"><div class="tw-card-top"><div><div class="metric-name">亞馬遜 Amazon <span class="sym-inline">AMZN</span></div><div class="metric-symbol">最新交易日：2026-12-18</div></div></div><div class="tw-price-row"><div class="tw-price mono">264.38 <span class="unit">USD</span></div><div class="metric-change mono tw-up">▲ +1.91%</div></div><div class="ma-grid mono"><div class="ma-item"><span class="ma-label">MA5</span><span>255.65</span></div><div class="ma-item"><span class="ma-label">MA20</span><span>255.14</span></div><div class="ma-item"><span class="ma-label">MA60</span><span>255.71</span></div><div class="ma-item"><span class="ma-label">14日 RSI</span><span><span class="rsi-tag rsi-mid">57.1</span></span></div></div></div><div class="tw-card"><div class="tw-card-top"><div><div class="metric-name">Meta Platforms <span class="sym-inline">META</span></div><div class="metric-symbol">最新交易日：2026-12-18</div></div></div><div class="tw-price-row"><div class="tw-price mono">712.46 <span class="unit">USD</span></div><div class="metric-change mono tw-up">▲ +1.23%</div></div><div class="ma-grid mono"><div class="ma-item"><span class="ma-label">MA5</span><span>682.21</span></div><div class="ma-item"><span class="ma-label">MA20</span><span>643.91</span></div><div class="ma-item"><span class="ma-label">MA60</span><span>663.22</span></div><div class="ma-item"><span class="ma-label">14日 RSI</span><span><span class="rsi-tag rsi-mid">64.8</span></span></div></div></div><div class="tw-card"><div class="tw-card-top"><div><div class="metric-name">特斯拉 Tesla <span class="sym-inline">TSLA</span></div><div class="metric-symbol">最新交易日：2026-12-18</div></div></div><div class="tw-price-row"><div class="tw-price mono">393.33 <span class="unit">USD</span></div><div class="metric-change mono tw-up">▲ +4.60%</div></div><div class="ma-grid mono"><div class="ma-item"><span class="ma-label">MA5</span><span>372.33</span></div><div class="ma-item"><span class="ma-label">MA20</span><span>381.74</span></div><div class="ma-item"><span class="ma-label">MA60</span><span>379.24</span></div><div class="ma-item"><span class="ma-label">14日 RSI</span><span><span class="rsi-tag rsi-mid">55.3</span></span></div></div></div></div>
+    <section class="chart-card">
+      <div class="metric-name">QQQ 納斯達克 100 ETF 近 3 個月與均線走勢</div>
+      <div class="chart-wrap"><canvas id="qqqChart"></canvas></div>
+    </section>
+    <div class="news-grid">
+      <div class="news-column"><div class="metric-name">中文美股科技與 AI 焦點（0 則）</div><div class="news-empty">近 48 小時內無符合條件的新聞。</div></div>
+      <div class="news-column"><div class="metric-name">英文美股科技與 AI 焦點（0 則）</div><div class="news-empty">近 48 小時內無符合條件的新聞。</div></div>
+    </div>
+  </main>
 
-    const chartInstances = {};
+  <!-- ==================== 可摺疊歷史訊號追蹤表（回測地基） ==================== -->
+  <details class="history-panel" open>
+    <summary>📚 歷史訊號追蹤表（近 30 天盤前鎖定紀錄與隔日實際驗證，共 1 筆）</summary>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>日期</th><th>盤前方向</th><th>分數</th><th>信心度</th><th>預期跳空</th><th>實際開盤跳空</th><th>實際收盤漲跌</th><th>命中標記</th></tr>
+        </thead>
+        <tbody><tr><td class='mono'>2026-12-21</td><td><strong>偏多</strong></td><td class='mono'>61</td><td>中</td><td class='mono'>+1.12% ~ +1.72%</td><td class='mono'>⏳</td><td class='mono'>⏳</td><td>⏳ 待結算</td></tr></tbody>
+      </table>
+    </div>
+  </details>
 
-    function createMaChart(canvasId, dates, close, ma5, ma20, ma60, labelPrefix) {
-      return new Chart(document.getElementById(canvasId).getContext('2d'), {
-        type: 'line',
-        data: {
-          labels: dates,
-          datasets: [
-            { label: labelPrefix + ' 收盤價', data: close, borderColor: '#38bdf8', backgroundColor: 'rgba(56, 189, 248, 0.12)', borderWidth: 2.4, pointRadius: 0, pointHoverRadius: 5, fill: true, tension: 0.15, spanGaps: true },
-            { label: 'MA5 週線', data: ma5, borderColor: '#facc15', borderWidth: 1.5, pointRadius: 0, pointHoverRadius: 4, tension: 0.15, spanGaps: true },
-            { label: 'MA20 月線', data: ma20, borderColor: '#fb7185', borderWidth: 1.6, pointRadius: 0, pointHoverRadius: 4, tension: 0.15, spanGaps: true },
-            { label: 'MA60 季線', data: ma60, borderColor: '#a78bfa', borderWidth: 1.8, borderDash: [5, 4], pointRadius: 0, pointHoverRadius: 4, tension: 0.15, spanGaps: true }
-          ]
-        },
-        options: {
-          responsive: true, maintainAspectRatio: false,
-          interaction: { mode: 'index', intersect: false },
-          plugins: { legend: { position: 'top', labels: { boxWidth: 14, usePointStyle: true, padding: 14 } } },
-          scales: { x: { ticks: { maxTicksLimit: 8 }, grid: { display: false } }, y: { position: 'right' } }
-        }
-      });
-    }
-
-    chartInstances.twiiMa = createMaChart('twiiMaChart', CHART_DATA.twii_dates, CHART_DATA.twii_close, CHART_DATA.twii_ma5, CHART_DATA.twii_ma20, CHART_DATA.twii_ma60, '^TWII');
-
-    function renderCompareChart(mode) {
-      if (chartInstances.twCompare) chartInstances.twCompare.destroy();
-      const isDual = mode === 'dual';
-      document.getElementById('compareSubText').textContent = isDual
-        ? '雙軸價格對照：左軸 ^TWII（點）、右軸 TSM（美元）'
-        : '標準化對照：以近 3 個月起始日為 0% 基準之累積漲跌幅（%）';
-
-      chartInstances.twCompare = new Chart(document.getElementById('compareChart').getContext('2d'), {
-        type: 'line',
-        data: {
-          labels: CHART_DATA.compare_dates,
-          datasets: [
-            { label: isDual ? '^TWII 台灣加權指數 (左軸)' : '^TWII 累積漲跌幅 (%)', data: isDual ? CHART_DATA.compare_twii_close : CHART_DATA.compare_twii_pct, borderColor: '#38bdf8', borderWidth: 2.2, pointRadius: 0, pointHoverRadius: 5, tension: 0.15, spanGaps: true, yAxisID: 'y' },
-            { label: isDual ? 'TSM 台積電 ADR (右軸 USD)' : 'TSM 台積電 ADR 累積漲跌幅 (%)', data: isDual ? CHART_DATA.compare_tsm_close : CHART_DATA.compare_tsm_pct, borderColor: '#f59e0b', borderWidth: 2.2, pointRadius: 0, pointHoverRadius: 5, tension: 0.15, spanGaps: true, yAxisID: isDual ? 'y1' : 'y' }
-          ]
-        },
-        options: {
-          responsive: true, maintainAspectRatio: false,
-          interaction: { mode: 'index', intersect: false },
-          plugins: { legend: { position: 'top', labels: { boxWidth: 14, usePointStyle: true, padding: 14 } } },
-          scales: {
-            x: { ticks: { maxTicksLimit: 8 }, grid: { display: false } },
-            y: { type: 'linear', position: 'left', ticks: { callback: (v) => isDual ? v.toLocaleString('en-US') : `${v > 0 ? '+' : ''}${v}%` } },
-            y1: isDual ? { type: 'linear', position: 'right', grid: { drawOnChartArea: false }, ticks: { color: '#f59e0b', callback: (v) => '$' + v.toFixed(0) } } : { display: false }
-          }
-        }
-      });
-    }
-    renderCompareChart('dual');
-
-    function switchCompareMode(mode) {
-      document.getElementById('btnDualAxis').classList.toggle('active', mode === 'dual');
-      document.getElementById('btnNormPct').classList.toggle('active', mode === 'pct');
-      renderCompareChart(mode);
-    }
-
-    // 歷史分數 vs. 大盤驗證圖
-    chartInstances.history = new Chart(document.getElementById('historyChart').getContext('2d'), {
-      type: 'line',
-      data: {
-        labels: CHART_DATA.hist_dates,
-        datasets: [
-          { label: '台股盤前分數', data: CHART_DATA.hist_tw_score, borderColor: '#22c55e', backgroundColor: 'rgba(34, 197, 94, 0.15)', borderWidth: 2.4, pointRadius: 4, tension: 0.2, yAxisID: 'y' },
-          { label: '美股科技分數', data: CHART_DATA.hist_tech_score, borderColor: '#38bdf8', borderWidth: 2.0, pointRadius: 4, tension: 0.2, yAxisID: 'y' },
-          { label: '^TWII 加權指數 (右軸)', data: CHART_DATA.hist_twii, borderColor: '#f59e0b', borderDash: [5, 4], borderWidth: 2.0, pointRadius: 4, tension: 0.2, yAxisID: 'y1' }
-        ]
-      },
-      options: {
-        responsive: true, maintainAspectRatio: false,
-        interaction: { mode: 'index', intersect: false },
-        plugins: { legend: { position: 'top', labels: { boxWidth: 14, usePointStyle: true, padding: 14 } } },
-        scales: {
-          x: { grid: { display: false } },
-          y: { type: 'linear', position: 'left', min: 0, max: 100, ticks: { callback: (v) => v + ' 分' } },
-          y1: { type: 'linear', position: 'right', grid: { drawOnChartArea: false }, ticks: { color: '#f59e0b', callback: (v) => v.toLocaleString('en-US') } }
-        }
-      }
+  <footer>資料來源：Yahoo Finance、TWSE 證交所、TAIFEX 期交所與 Google News RSS｜僅供量化與情緒研究參考，非投資建議。</footer>
+</div>
+<script>
+  const CD = {"twii_dates": ["2026-09-17", "2026-09-18", "2026-09-21", "2026-09-22", "2026-09-23", "2026-09-24", "2026-09-29", "2026-09-30", "2026-10-01", "2026-10-02", "2026-10-05", "2026-10-06", "2026-10-07", "2026-10-08", "2026-10-12", "2026-10-13", "2026-10-14", "2026-10-15", "2026-10-16", "2026-10-19", "2026-10-20", "2026-10-21", "2026-10-22", "2026-10-27", "2026-10-28", "2026-10-29", "2026-10-30", "2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-06", "2026-11-09", "2026-11-10", "2026-11-11", "2026-11-12", "2026-11-13", "2026-11-16", "2026-11-17", "2026-11-18", "2026-11-19", "2026-11-20", "2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18"], "twii_close": [46288.0, 47180.75, 47718.84, 47800.17, 48157.29, 48024.6, 47631.96, 47940.13, 48353.49, 48475.74, 49712.04, 49822.55, 49806.37, 49313.44, 49301.96, 48341.31, 48625.83, 46969.87, 47111.26, 46822.08, 46292.93, 46887.77, 46041.43, 46096.23, 47035.58, 46368.33, 45211.83, 44920.14, 43307.54, 42948.91, 41574.72, 39701.64, 41661.7, 42711.92, 44257.15, 43091.87, 43675.12, 41040.08, 40092.11, 40194.91, 38426.89, 36033.29, 36811.89, 40122.35, 38195.43, 39151.81, 39308.08, 41119.55, 41540.04, 41252.01, 42043.09, 40963.46, 38886.28, 38976.81, 38633.29, 38880.12, 36814.39, 37028.17, 36102.06, 36866.52, 38267.23, 38437.38], "twii_ma5": [45939.15, 46138.33, 46509.6, 46967.33, 47429.01, 47776.33, 47866.57, 47910.83, 48021.49, 48085.18, 48422.67, 48860.79, 49234.04, 49426.03, 49591.27, 49317.13, 49077.78, 48510.48, 48070.05, 47574.07, 47164.39, 46816.78, 46631.09, 46428.09, 46470.79, 46485.87, 46150.68, 45926.42, 45368.68, 44551.35, 43592.63, 42490.59, 41838.9, 41719.78, 41981.43, 42284.86, 43079.55, 42955.23, 42431.27, 41618.82, 40685.82, 39157.46, 38311.82, 38317.87, 37917.97, 38062.95, 38717.91, 39579.44, 39862.98, 40474.3, 41052.55, 41383.63, 40936.98, 40424.33, 39900.59, 39267.99, 38438.18, 38066.56, 37491.61, 37138.25, 37015.67, 37340.27], "twii_ma20": [46159.89, 46257.71, 46405.53, 46537.07, 46653.3, 46755.77, 46820.8, 46911.38, 46981.62, 47097.17, 47289.89, 47453.46, 47577.47, 47687.85, 47793.78, 47863.82, 47985.87, 48041.24, 48121.22, 48169.88, 48170.13, 48155.48, 48071.61, 47986.41, 47930.33, 47847.51, 47726.51, 47575.51, 47323.21, 47046.87, 46640.0, 46133.96, 45726.72, 45396.65, 45144.41, 44881.94, 44634.4, 44337.91, 43986.95, 43655.6, 43262.29, 42719.57, 42258.09, 41959.4, 41517.39, 41156.56, 40861.38, 40671.35, 40582.97, 40498.13, 40521.55, 40584.64, 40445.87, 40259.11, 39977.92, 39767.33, 39424.29, 39223.7, 39024.2, 38857.78, 38849.79, 38970.0], "twii_ma60": [45156.82, 45172.25, 45224.7, 45271.37, 45305.23, 45321.99, 45336.78, 45356.11, 45386.06, 45436.0, 45502.3, 45576.76, 45650.53, 45726.78, 45787.96, 45833.23, 45932.47, 46007.81, 46055.78, 46089.05, 46113.09, 46166.97, 46207.09, 46281.97, 46398.58, 46505.83, 46540.7, 46566.26, 46565.37, 46537.66, 46490.63, 46415.23, 46360.77, 46320.63, 46299.61, 46250.79, 46215.19, 46134.9, 46047.96, 45972.55, 45864.1, 45710.92, 45578.41, 45494.29, 45367.01, 45253.28, 45136.23, 45052.75, 44962.6, 44880.72, 44817.15, 44724.02, 44583.35, 44447.87, 44305.37, 44171.03, 44014.85, 43867.62, 43710.79, 43561.09, 43427.41, 43281.68], "qqq_dates": ["2026-09-17", "2026-09-18", "2026-09-21", "2026-09-22", "2026-09-23", "2026-09-24", "2026-09-25", "2026-09-28", "2026-09-29", "2026-09-30", "2026-10-01", "2026-10-02", "2026-10-05", "2026-10-06", "2026-10-07", "2026-10-08", "2026-10-09", "2026-10-12", "2026-10-13", "2026-10-14", "2026-10-15", "2026-10-16", "2026-10-19", "2026-10-20", "2026-10-21", "2026-10-22", "2026-10-23", "2026-10-26", "2026-10-27", "2026-10-28", "2026-10-29", "2026-10-30", "2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-06", "2026-11-09", "2026-11-10", "2026-11-11", "2026-11-12", "2026-11-13", "2026-11-16", "2026-11-17", "2026-11-18", "2026-11-19", "2026-11-20", "2026-11-23", "2026-11-24", "2026-11-25", "2026-11-27", "2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18"], "qqq_close": [716.92, 721.45, 741.47, 747.46, 741.21, 741.1, 744.5, 736.53, 737.93, 739.77, 742.03, 749.58, 756.2, 759.66, 757.73, 747.58, 751.27, 746.04, 743.57, 728.95, 728.0, 709.8, 718.36, 717.63, 725.2, 704.47, 704.4, 712.2, 721.25, 725.61, 715.34, 690.49, 681.09, 685.28, 691.95, 647.05, 656.1, 679.35, 674.76, 690.38, 688.17, 679.89, 661.75, 656.95, 659.51, 645.04, 608.45, 651.03, 638.1, 633.93, 650.99, 658.15, 670.01, 666.26, 672.16, 654.41, 644.16, 649.73, 653.69, 632.6, 640.57, 631.8, 626.53, 638.94, 667.39, 677.9], "qqq_ma5": [710.05, 711.36, 717.82, 726.4, 733.7, 738.54, 743.15, 742.16, 740.25, 739.97, 740.15, 741.17, 745.1, 749.45, 753.04, 754.15, 754.49, 752.46, 749.24, 743.48, 739.57, 731.27, 725.74, 720.55, 719.8, 715.09, 714.01, 712.78, 713.5, 713.59, 715.76, 712.98, 706.76, 699.56, 692.83, 679.17, 672.29, 671.95, 669.84, 669.53, 677.75, 682.51, 678.99, 675.43, 669.25, 660.63, 646.34, 644.2, 640.43, 635.31, 636.5, 646.44, 650.24, 655.87, 663.51, 664.2, 661.4, 657.34, 654.83, 646.92, 644.15, 641.68, 637.04, 634.09, 641.05, 648.51], "qqq_ma20": [712.71, 713.24, 714.64, 716.69, 718.22, 719.7, 720.87, 721.88, 722.94, 724.54, 726.18, 727.78, 729.64, 731.71, 733.78, 735.72, 737.54, 739.38, 741.34, 742.55, 743.1, 742.52, 741.36, 739.87, 739.07, 737.24, 735.24, 734.02, 733.18, 732.48, 731.14, 728.19, 724.43, 720.71, 717.42, 712.4, 707.64, 704.3, 700.86, 698.94, 696.94, 695.45, 692.62, 689.58, 686.3, 683.33, 678.53, 675.47, 671.31, 666.73, 663.51, 661.9, 661.34, 660.39, 659.4, 659.77, 659.17, 657.69, 656.64, 653.75, 651.37, 648.96, 647.2, 646.3, 646.7, 648.34], "qqq_ma60": [711.25, 711.43, 711.85, 712.53, 712.81, 712.89, 713.21, 713.61, 713.87, 714.37, 714.88, 715.32, 715.83, 716.63, 717.26, 717.76, 718.52, 719.36, 720.15, 720.49, 720.86, 721.16, 721.73, 722.32, 723.15, 723.86, 724.21, 724.61, 724.97, 725.0, 724.96, 724.56, 723.86, 723.27, 722.83, 721.55, 720.28, 719.42, 718.5, 718.05, 717.58, 717.07, 716.21, 715.38, 714.53, 713.42, 711.55, 710.46, 709.15, 707.92, 706.95, 705.95, 705.14, 704.27, 703.53, 702.63, 701.45, 700.46, 699.61, 698.41, 697.14, 695.64, 693.73, 691.92, 690.69, 689.64]};
+  Chart.defaults.color = '#94a3b8';
+  Chart.defaults.borderColor = 'rgba(34,50,79,.7)';
+  function mkMa(id, dates, c, m5, m20, m60, pfx) {
+    return new Chart(document.getElementById(id), {
+      type:'line',
+      data:{ labels:dates, datasets:[
+        { label:pfx+' 收盤', data:c, borderColor:'#38bdf8', backgroundColor:'rgba(56,189,248,.1)', fill:true, borderWidth:2.2, pointRadius:0, tension:.15, spanGaps:true },
+        { label:'MA5', data:m5, borderColor:'#facc15', borderWidth:1.4, pointRadius:0, tension:.15, spanGaps:true },
+        { label:'MA20', data:m20, borderColor:'#fb7185', borderWidth:1.5, pointRadius:0, tension:.15, spanGaps:true },
+        { label:'MA60', data:m60, borderColor:'#a78bfa', borderWidth:1.6, borderDash:[5,4], pointRadius:0, tension:.15, spanGaps:true }
+      ]},
+      options:{ responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false}, scales:{ x:{ticks:{maxTicksLimit:8},grid:{display:false}}, y:{position:'right'} } }
     });
-
-    let techChartsInitialized = false;
-    function initTechCharts() {
-      if (techChartsInitialized) return;
-      techChartsInitialized = true;
-      chartInstances.qqqMa = createMaChart('qqqMaChart', CHART_DATA.qqq_dates, CHART_DATA.qqq_close, CHART_DATA.qqq_ma5, CHART_DATA.qqq_ma20, CHART_DATA.qqq_ma60, 'QQQ');
-
-      const palette = { 'QQQ': '#38bdf8', '^SOX': '#a78bfa', 'NVDA': '#22c55e', 'AVGO': '#fb7185', 'TSM': '#f59e0b' };
-      const names = { 'QQQ': 'QQQ 納指100', '^SOX': '^SOX 費半', 'NVDA': 'NVDA 輝達', 'AVGO': 'AVGO 博通', 'TSM': 'TSM 台積電ADR' };
-      const datasets = Object.keys(palette).map(sym => ({
-        label: names[sym], data: CHART_DATA.tech_compare_pct[sym], borderColor: palette[sym],
-        borderWidth: sym === 'QQQ' ? 2.4 : 1.9, pointRadius: 0, pointHoverRadius: 4, tension: 0.15, spanGaps: true
-      }));
-
-      chartInstances.techCompare = new Chart(document.getElementById('techCompareChart').getContext('2d'), {
-        type: 'line',
-        data: { labels: CHART_DATA.tech_compare_dates, datasets },
-        options: {
-          responsive: true, maintainAspectRatio: false,
-          interaction: { mode: 'index', intersect: false },
-          plugins: { legend: { position: 'top', labels: { boxWidth: 14, usePointStyle: true, padding: 12 } } },
-          scales: { x: { ticks: { maxTicksLimit: 8 }, grid: { display: false } }, y: { position: 'right', ticks: { callback: (v) => `${v > 0 ? '+' : ''}${v}%` } } }
-        }
-      });
-    }
-
-    function switchMainTab(tab) {
-      document.getElementById('tabBtnTw').classList.toggle('active', tab === 'tw');
-      document.getElementById('tabBtnTech').classList.toggle('active', tab === 'tech');
-      document.getElementById('pane-tw').classList.toggle('active', tab === 'tw');
-      document.getElementById('pane-tech').classList.toggle('active', tab === 'tech');
-      if (tab === 'tech') initTechCharts();
-      Object.values(chartInstances).forEach(ch => { if (ch && ch.resize) ch.resize(); });
-    }
-
-    function filterNews(group, sentiment, btnEl) {
-      document.querySelectorAll(`[data-control-group="${group}"] .filter-btn`).forEach(b => b.classList.remove('active'));
-      if (btnEl) btnEl.classList.add('active');
-      document.querySelectorAll(`.news-item[data-group="${group}"]`).forEach(item => {
-        item.classList.toggle('hidden', !(sentiment === 'all' || item.dataset.sentiment === sentiment));
-      });
-    }
-  </script>
+  }
+  const chTw = mkMa('twiiChart', CD.twii_dates, CD.twii_close, CD.twii_ma5, CD.twii_ma20, CD.twii_ma60, '^TWII');
+  let chQqq = null;
+  function switchTab(t) {
+    document.getElementById('tabBtnTw').classList.toggle('active', t==='tw');
+    document.getElementById('tabBtnTech').classList.toggle('active', t==='tech');
+    document.getElementById('pane-tw').classList.toggle('active', t==='tw');
+    document.getElementById('pane-tech').classList.toggle('active', t==='tech');
+    if (t==='tech' && !chQqq) chQqq = mkMa('qqqChart', CD.qqq_dates, CD.qqq_close, CD.qqq_ma5, CD.qqq_ma20, CD.qqq_ma60, 'QQQ');
+    if (chTw) chTw.resize(); if (chQqq) chQqq.resize();
+  }
+</script>
 </body>
 </html>
