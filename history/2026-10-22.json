@@ -1,0 +1,20 @@
+{
+  "date": "2026-10-22",
+  "updated_at": "2026-10-22 08:00:00 (backfill)",
+  "locked_premarket": false,
+  "backfilled": true,
+  "direction": "偏多",
+  "score": 64,
+  "confidence": "中",
+  "expected_gap": "+0.46% ~ +1.06%",
+  "expected_gap_mid": 0.76,
+  "sub_scores": {
+    "overnight": 69.1,
+    "chips": null,
+    "technical": 53.0,
+    "news": null
+  },
+  "actual_gap_pct": 0.12,
+  "actual_close_pct": -1.81,
+  "hit": "❌ 失準"
+}

@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-17",
+  "updated_at": "2026-12-17 08:00:00 (backfill)",
+  "locked_premarket": false,
+  "backfilled": true,
+  "direction": "偏多",
+  "score": 62,
+  "confidence": "中",
+  "expected_gap": "+1.76% ~ +2.36%",
+  "expected_gap_mid": 2.06,
+  "sub_scores": {
+    "overnight": 87.0,
+    "chips": null,
+    "technical": 13.0,
+    "news": null
+  },
+  "actual_gap_pct": 1.69,
+  "actual_close_pct": 3.8,
+  "hit": "✅ 命中"
+}

@@ -1,0 +1,20 @@
+{
+  "date": "2026-10-13",
+  "updated_at": "2026-10-13 08:00:00 (backfill)",
+  "locked_premarket": false,
+  "backfilled": true,
+  "direction": "觀望／訊號分歧",
+  "score": 45,
+  "confidence": "中",
+  "expected_gap": "-1.12% ~ -0.52%",
+  "expected_gap_mid": -0.82,
+  "sub_scores": {
+    "overnight": 30.7,
+    "chips": null,
+    "technical": 74.0,
+    "news": null
+  },
+  "actual_gap_pct": -0.36,
+  "actual_close_pct": -1.95,
+  "hit": "➖ 觀望"
+}

@@ -1,26 +1,48 @@
-[
-  {
-    "date": "2027-01-13",
-    "title": "美國 12 月 CPI 消費者物價指數公布",
-    "category": "總經",
-    "impact": "high"
-  },
-  {
-    "date": "2027-01-27",
-    "title": "聯準會 FOMC 利率決策會議（台灣時間隔日凌晨）",
-    "category": "央行",
-    "impact": "high"
-  },
-  {
-    "date": "2027-02-10",
-    "title": "美國 1 月 CPI 消費者物價指數公布",
-    "category": "總經",
-    "impact": "high"
-  },
-  {
-    "date": "2027-03-17",
-    "title": "聯準會 FOMC 利率決策會議（台灣時間隔日凌晨）",
-    "category": "央行",
-    "impact": "high"
-  }
-]
+{
+  "source": "BLS 官方行事曆 / Federal Reserve FOMC 行事曆（人工校正）",
+  "updated_at": "2026-12-21",
+  "events": [
+    {
+      "date": "2027-01-08",
+      "title": "美國 12 月非農就業報告 (NFP) 公布（因 1/1 國定假日順延）",
+      "category": "總經",
+      "impact": "high"
+    },
+    {
+      "date": "2027-01-13",
+      "title": "美國 12 月 CPI 消費者物價指數公布",
+      "category": "總經",
+      "impact": "high"
+    },
+    {
+      "date": "2027-01-27",
+      "title": "聯準會 FOMC 利率決策會議（台灣時間隔日凌晨）",
+      "category": "央行",
+      "impact": "high"
+    },
+    {
+      "date": "2027-02-05",
+      "title": "美國 1 月非農就業報告 (NFP) 公布",
+      "category": "總經",
+      "impact": "high"
+    },
+    {
+      "date": "2027-02-10",
+      "title": "美國 1 月 CPI 消費者物價指數公布",
+      "category": "總經",
+      "impact": "high"
+    },
+    {
+      "date": "2027-03-05",
+      "title": "美國 2 月非農就業報告 (NFP) 公布",
+      "category": "總經",
+      "impact": "high"
+    },
+    {
+      "date": "2027-03-17",
+      "title": "聯準會 FOMC 利率決策會議（台灣時間隔日凌晨）",
+      "category": "央行",
+      "impact": "high"
+    }
+  ]
+}
