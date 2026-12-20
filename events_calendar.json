@@ -1,0 +1,26 @@
+[
+  {
+    "date": "2027-01-13",
+    "title": "美國 12 月 CPI 消費者物價指數公布",
+    "category": "總經",
+    "impact": "high"
+  },
+  {
+    "date": "2027-01-27",
+    "title": "聯準會 FOMC 利率決策會議（台灣時間隔日凌晨）",
+    "category": "央行",
+    "impact": "high"
+  },
+  {
+    "date": "2027-02-10",
+    "title": "美國 1 月 CPI 消費者物價指數公布",
+    "category": "總經",
+    "impact": "high"
+  },
+  {
+    "date": "2027-03-17",
+    "title": "聯準會 FOMC 利率決策會議（台灣時間隔日凌晨）",
+    "category": "央行",
+    "impact": "high"
+  }
+]
