@@ -1,16 +1,16 @@
 {
   "date": "2026-12-21",
-  "updated_at": "2026-12-21 03:13:27",
+  "updated_at": "2026-12-21 03:25:22",
   "locked_premarket": true,
-  "direction": "偏多",
-  "score": 61,
-  "confidence": "中",
+  "direction": "觀望／訊號分歧",
+  "score": 56,
+  "confidence": "低",
   "expected_gap": "+1.12% ~ +1.72%",
   "sub_scores": {
     "overnight": 72.4,
     "chips": 46.5,
-    "technical": 29.0,
-    "news": 96.4
+    "technical": 19.0,
+    "news": 74.2
   },
   "actual_gap_pct": null,
   "actual_close_pct": null,
