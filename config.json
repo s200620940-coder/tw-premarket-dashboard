@@ -21,14 +21,14 @@
     "bear_max": 39
   },
   "geo_whitelist_zh": [
-    "台灣", "台海", "中國", "大陸", "美國", "美中", "聯準會", "關稅", "制裁",
-    "晶片", "半導體", "油價", "原油", "中東", "紅海", "荷姆茲", "通膨", "升息",
-    "降息", "匯率", "台幣", "出口管制", "貿易戰", "輝達", "台積電"
+    "台海", "軍演", "中共", "對台關稅", "美中貿易戰", "貿易戰",
+    "晶片管制", "半導體出口管制", "中東衝突", "荷莫茲海峽", "荷姆茲",
+    "紅海危機", "俄烏戰爭", "核威脅", "制裁", "Fed", "升息", "通膨"
   ],
   "geo_whitelist_en": [
-    "taiwan", "china", "us", "u.s.", "fed", "tariff", "tariffs", "chip", "chips",
-    "semiconductor", "oil", "middle east", "strait", "sanction", "sanctions",
-    "inflation", "rate", "trade war", "export control", "nvidia", "tsmc"
+    "taiwan strait", "military drill", "tariff on china", "tariff on taiwan",
+    "trade war", "chip export ban", "semiconductor restriction",
+    "middle east conflict", "red sea", "hormuz", "ukraine war", "sanctions"
   ],
   "etf_disclaimer": "本訊號僅供短線盤勢觀察，不應直接推翻長期 ETF（如 0050/006208/00646）定期定額配置。"
 }
