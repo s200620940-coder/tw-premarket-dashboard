@@ -1,0 +1,44 @@
+{
+  "date": "2026-12-22",
+  "generated_at": "2026-12-22 02:51:19",
+  "counts": {
+    "expired_time_window": 224,
+    "spam_filtered": 14,
+    "duplicate_exact": 17,
+    "dedup_merged": 0,
+    "geo_whitelist_filtered": 134,
+    "crypto_or_excluded": 0,
+    "political_opinion": 0,
+    "non_official_policy": 2
+  },
+  "flagged": [
+    {
+      "event_class": "實際事件",
+      "category": "能源／航運供應衝擊",
+      "title": "Iran's war on shipping has spread beyond Hormuz to Djibouti",
+      "source": "qz.com",
+      "pub_time": "2026-12-22 00:55",
+      "link": "https://news.google.com/rss/articles/CBMic0FVX3lxTE9LUzRvVklNRWJiM1FVUFVvUGF6eFoxdXk1ZGtGTzY3Z1JIczVISEhvTXRMejFscHNVeU1mTURnZzM5TlEzTlYwT3kzR25rb1h2cVBEZkpZMFdOQ3FEanJQUTM1VFFDd2E1WVgxN3lwZlVxMmM?oc=5",
+      "impact": "推升通膨預期並衝擊能源進口國企業毛利"
+    },
+    {
+      "event_class": "政策預告",
+      "category": "美國半導體出口管制",
+      "title": "US Stock Futures Rise as Senate Approves AI Chip Export Controls and OpenAI Halts Experimental Model: Dow Jones, S&P, Nasdaq, Wall Street",
+      "source": "Yahoo Finance",
+      "pub_time": "2026-12-21 18:20",
+      "link": "https://news.google.com/rss/articles/CBMilwFBVV95cUxPWjBFVFV0ajdfVFNhRjUzYlEzRWoxdEFuTkYzQkZsTjd5WEN0MEJxOEU3b2NCLTU5Z2Rma29iazZWMlhSUEtoNzZpNU96UXpxamtIQ0kxS0xRdW1wWDR4elZ5Uk1QYmUxaUtUQWNIVVJJTEVqaUpOMUNJMjZfdDk0dWJ3bWhuckk5XzRiZVZPYW1NMnUwTEFr?oc=5",
+      "impact": "直接衝擊 AI 晶片與台灣半導體供應鏈估值與訂單能見度"
+    }
+  ],
+  "excluded": [
+    {
+      "title": "美股早盤／台股回4萬再等等？美股四指僅費半跌逾1% Anthropic重挫8%、台積電ADR反漲近1%",
+      "reason": "非官方政策預告（僅媒體報導）"
+    },
+    {
+      "title": "費半狂飆5.99%點火！台股強彈逾1200點重返38K 台積電躍過5日線",
+      "reason": "非官方政策預告（僅媒體報導）"
+    }
+  ]
+}

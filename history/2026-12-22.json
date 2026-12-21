@@ -1,0 +1,210 @@
+{
+  "date": "2026-12-22",
+  "source": "live",
+  "model_version": "V2.4",
+  "param_version": "V2.4-20261221",
+  "generated_at": "2026-12-22 02:51:19",
+  "data_cutoff": "2026-12-22 02:51 (Asia/Taipei)",
+  "updated_at": "2026-12-22 02:51:19",
+  "locked_premarket": true,
+  "direction": "觀望／訊號分歧",
+  "score": 56,
+  "confidence": "低",
+  "expected_gap": "-0.85% ~ +0.81%",
+  "expected_gap_mid": -0.02,
+  "gap_half_width": 0.83,
+  "in_gap_range": null,
+  "sub_scores": {
+    "overnight": 47.5,
+    "chips": 63.9,
+    "technical": 53.0,
+    "news": 69.8
+  },
+  "baseline_dir": "偏空",
+  "baseline_open_hit": "⏳ 待結算",
+  "txf_night_status": "OK",
+  "geo_bear_count": 4,
+  "foreign_oi_net": -104631,
+  "actual_gap_pct": null,
+  "actual_close_pct": null,
+  "open_hit": "⏳ 待結算",
+  "close_hit": "⏳ 待結算",
+  "hit": "⏳ 待結算",
+  "raw_inputs": {
+    "market_quotes": {
+      "0050.TW": {
+        "date": "2026-12-21",
+        "close": 93.15,
+        "pct_change": 3.5
+      },
+      "2330.TW": {
+        "date": "2026-12-21",
+        "close": 2195.0,
+        "pct_change": 3.2941
+      },
+      "AAPL": {
+        "date": "2026-12-21",
+        "close": 341.5199890136719,
+        "pct_change": 1.1132
+      },
+      "AMZN": {
+        "date": "2026-12-21",
+        "close": 268.3399963378906,
+        "pct_change": 1.4978
+      },
+      "AVGO": {
+        "date": "2026-12-21",
+        "close": 395.95001220703125,
+        "pct_change": 1.253
+      },
+      "DX-Y.NYB": {
+        "date": "2026-12-21",
+        "close": 106.16799926757812,
+        "pct_change": -0.1148
+      },
+      "ES=F": {
+        "date": "2026-12-21",
+        "close": 7404.25,
+        "pct_change": 2.6222
+      },
+      "GOOGL": {
+        "date": "2026-12-21",
+        "close": 290.0799865722656,
+        "pct_change": 2.6868
+      },
+      "META": {
+        "date": "2026-12-21",
+        "close": 724.6300048828125,
+        "pct_change": 1.7082
+      },
+      "MSFT": {
+        "date": "2026-12-21",
+        "close": 459.79998779296875,
+        "pct_change": 1.6919
+      },
+      "NQ=F": {
+        "date": "2026-12-21",
+        "close": 28112.0,
+        "pct_change": 2.7084
+      },
+      "NVDA": {
+        "date": "2026-12-21",
+        "close": 141.625,
+        "pct_change": 0.2868
+      },
+      "QQQ": {
+        "date": "2026-12-21",
+        "close": 676.219970703125,
+        "pct_change": -0.2478
+      },
+      "TSLA": {
+        "date": "2026-12-21",
+        "close": 393.8349914550781,
+        "pct_change": 0.1284
+      },
+      "TSM": {
+        "date": "2026-12-21",
+        "close": 355.79998779296875,
+        "pct_change": 0.2084
+      },
+      "TWD=X": {
+        "date": "2026-12-21",
+        "close": 33.018001556396484,
+        "pct_change": -0.2444
+      },
+      "^GSPC": {
+        "date": "2026-12-21",
+        "close": 7339.66015625,
+        "pct_change": 0.525
+      },
+      "^IXIC": {
+        "date": "2026-12-21",
+        "close": 24967.603515625,
+        "pct_change": 0.3191
+      },
+      "^SOX": {
+        "date": "2026-12-21",
+        "close": 10015.9775390625,
+        "pct_change": -1.7503
+      },
+      "^TNX": {
+        "date": "2026-12-21",
+        "close": 5.015999794006348,
+        "pct_change": 0.7431
+      },
+      "^TWII": {
+        "date": "2026-12-21",
+        "close": 39520.69,
+        "pct_change": 2.8184
+      },
+      "^VIX": {
+        "date": "2026-12-21",
+        "close": 17.219999313354492,
+        "pct_change": -0.9776
+      }
+    },
+    "twse_institutional": {
+      "available": true,
+      "date": "2026-12-21",
+      "foreign_bn": 505.59,
+      "trust_bn": 41.8,
+      "dealer_bn": 97.82,
+      "total_bn": 645.21
+    },
+    "taifex_foreign_oi": {
+      "available": true,
+      "date": "2026-12-18",
+      "foreign_oi_net": -104631,
+      "foreign_day_chg": -2883
+    },
+    "taifex_txf_night": {
+      "available": true,
+      "symbol": "TXFA7-M",
+      "session": "台指期夜盤（臺指期017）",
+      "close": 39794.0,
+      "ref_price": 39892.0,
+      "change": -98.0,
+      "pct_change": -0.25,
+      "market_date": "20261221",
+      "market_time": "02:50:48",
+      "full_timestamp": "2026-12-22 02:50:48",
+      "source": "TAIFEX mis.taifex.com.tw getQuoteList (MarketType=1)",
+      "fetched_at": "2026-12-22 02:51:19",
+      "error_reason": null
+    },
+    "major_events": [
+      {
+        "event_class": "實際事件",
+        "category": "能源／航運供應衝擊",
+        "title": "Iran's war on shipping has spread beyond Hormuz to Djibouti",
+        "source": "qz.com",
+        "pub_time": "2026-12-22 00:55",
+        "link": "https://news.google.com/rss/articles/CBMic0FVX3lxTE9LUzRvVklNRWJiM1FVUFVvUGF6eFoxdXk1ZGtGTzY3Z1JIczVISEhvTXRMejFscHNVeU1mTURnZzM5TlEzTlYwT3kzR25rb1h2cVBEZkpZMFdOQ3FEanJQUTM1VFFDd2E1WVgxN3lwZlVxMmM?oc=5",
+        "impact": "推升通膨預期並衝擊能源進口國企業毛利"
+      },
+      {
+        "event_class": "政策預告",
+        "category": "美國半導體出口管制",
+        "title": "US Stock Futures Rise as Senate Approves AI Chip Export Controls and OpenAI Halts Experimental Model: Dow Jones, S&P, Nasdaq, Wall Street",
+        "source": "Yahoo Finance",
+        "pub_time": "2026-12-21 18:20",
+        "link": "https://news.google.com/rss/articles/CBMilwFBVV95cUxPWjBFVFV0ajdfVFNhRjUzYlEzRWoxdEFuTkYzQkZsTjd5WEN0MEJxOEU3b2NCLTU5Z2Rma29iazZWMlhSUEtoNzZpNU96UXpxamtIQ0kxS0xRdW1wWDR4elZ5Uk1QYmUxaUtUQWNIVVJJTEVqaUpOMUNJMjZfdDk0dWJ3bWhuckk5XzRiZVZPYW1NMnUwTEFr?oc=5",
+        "impact": "直接衝擊 AI 晶片與台灣半導體供應鏈估值與訂單能見度"
+      }
+    ],
+    "news_audit_counts": {
+      "expired_time_window": 224,
+      "spam_filtered": 14,
+      "duplicate_exact": 17,
+      "dedup_merged": 0,
+      "geo_whitelist_filtered": 134,
+      "crypto_or_excluded": 0,
+      "political_opinion": 0,
+      "non_official_policy": 2
+    },
+    "rollover_flags": {
+      "ES=F": "⚠️ 疑似換約價差（期貨 +2.62% vs 現貨 +0.52%，改採現貨計分）",
+      "NQ=F": "⚠️ 疑似換約價差（期貨 +2.71% vs 現貨 +0.32%，改採現貨計分）"
+    }
+  }
+}
