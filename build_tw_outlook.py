@@ -19,6 +19,7 @@ import concurrent.futures
 import email.utils
 import glob
 import html
+import importlib.util
 import json
 import math
 import os
@@ -36,7 +37,7 @@ from datetime import date, datetime, timedelta, timezone
 
 def ensure_packages() -> None:
     required = ["pandas", "yfinance", "requests"]
-    missing = [p for p in required if __import__("importlib").util.find_spec(p) is None]
+    missing = [p for p in required if importlib.util.find_spec(p) is None]
     if missing:
         subprocess.check_call([sys.executable, "-m", "pip", "install", "--user", *missing])
 
