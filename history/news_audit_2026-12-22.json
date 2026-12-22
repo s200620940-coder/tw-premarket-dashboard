@@ -1,43 +1,56 @@
 {
   "date": "2026-12-22",
-  "generated_at": "2026-12-22 02:51:19",
+  "generated_at": "2026-12-22 12:16:55",
   "counts": {
-    "expired_time_window": 224,
-    "spam_filtered": 14,
-    "duplicate_exact": 17,
+    "expired_time_window": 209,
+    "spam_filtered": 20,
+    "duplicate_exact": 10,
     "dedup_merged": 0,
-    "geo_whitelist_filtered": 134,
+    "geo_whitelist_filtered": 152,
     "crypto_or_excluded": 0,
     "political_opinion": 0,
-    "non_official_policy": 2
+    "non_official_policy": 3
   },
   "flagged": [
     {
       "event_class": "實際事件",
-      "category": "能源／航運供應衝擊",
-      "title": "Iran's war on shipping has spread beyond Hormuz to Djibouti",
-      "source": "qz.com",
-      "pub_time": "2026-12-22 00:55",
-      "link": "https://news.google.com/rss/articles/CBMic0FVX3lxTE9LUzRvVklNRWJiM1FVUFVvUGF6eFoxdXk1ZGtGTzY3Z1JIczVISEhvTXRMejFscHNVeU1mTURnZzM5TlEzTlYwT3kzR25rb1h2cVBEZkpZMFdOQ3FEanJQUTM1VFFDd2E1WVgxN3lwZlVxMmM?oc=5",
-      "impact": "推升通膨預期並衝擊能源進口國企業毛利"
+      "category": "美國半導體出口管制",
+      "title": "亞東晨盤：晶片管制法案壓抑費半，台股4萬點前高檔震盪",
+      "source": "富聯網",
+      "pub_time": "2026-12-22 08:00",
+      "link": "https://news.google.com/rss/articles/CBMikgFBVV95cUxQRHAwMmhyejVJYk9VR3picWg4TTVOUndtYVFZaFYxRWQ2blNSTVNENWNqTk9pUDdCSlhabVJoYkpIYXBhWXd1RzF2MFYyeW90TFRTVWdDYVFWejNpVEtUUXJFUWlOeER0c2hLSkRodkdpeXRhakg3QnZxWjJycjNYcFFYUm1oTjBvWHNmMGpNUEVKUQ?oc=5",
+      "impact": "直接衝擊 AI 晶片與台灣半導體供應鏈估值與訂單能見度"
     },
     {
-      "event_class": "政策預告",
+      "event_class": "實際事件",
       "category": "美國半導體出口管制",
-      "title": "US Stock Futures Rise as Senate Approves AI Chip Export Controls and OpenAI Halts Experimental Model: Dow Jones, S&P, Nasdaq, Wall Street",
-      "source": "Yahoo Finance",
-      "pub_time": "2026-12-21 18:20",
-      "link": "https://news.google.com/rss/articles/CBMilwFBVV95cUxPWjBFVFV0ajdfVFNhRjUzYlEzRWoxdEFuTkYzQkZsTjd5WEN0MEJxOEU3b2NCLTU5Z2Rma29iazZWMlhSUEtoNzZpNU96UXpxamtIQ0kxS0xRdW1wWDR4elZ5Uk1QYmUxaUtUQWNIVVJJTEVqaUpOMUNJMjZfdDk0dWJ3bWhuckk5XzRiZVZPYW1NMnUwTEFr?oc=5",
+      "title": "【盤前】晶片管制法案通過費半收黑！台指夜盤跌12點 台股今拚反彈續航",
+      "source": "Yahoo新聞",
+      "pub_time": "2026-12-22 06:27",
+      "link": "https://news.google.com/rss/articles/CBMiqgNBVV95cUxNSkt6ZnZXZTkzU2pwaFBkeHhkcDIzYVZjVXN1NEVaMHc5dTNEZGJIR1RBOU1HaEdVaUJ6SEtxMXQtb19KU1Y4UzdZLVhEWkdhVzluUTl4RzRmaDMyQnhlOS0tcW9wTGVjRWlnelJDaHZfalhuazE4VEZSSFJFVUFnOFl5VV9tNXZyaVRuMGlDSTZDSkRKN3diWFlZc3ZGblZGd1NlUW9qcTlNdUZVMHI1SFhQUVZoT2xnb0FDU1JKb1ZyVk1JbTRLb2VBZ0Rwc0hJTE5BdTQ1RFJCY2laOXBrTEdHai1IS1R0QjJVWUlTTXRQWERydlJ2WV9ZVUZmdkhERlozRDcxa01BY0VKRk1NLTZtUWJadXVlMXhLb3p4Zkt5djZpdnJKVjVPTndxMEVEMWdVd1UySzFORWVuX0J5d05odUhSSnpOSGN6ZEwyTC0tOERtbGstd1NZNWM4QkhQb19UUXJLU3FuRTRGT2ZJY21Jd3NrTEs2WVBncWMzWHVOcks2VzhodXFMN1IwMmQ4YXRfajBlMVJ5aEdaRWU4Sl9sbE9kSFZuUmc?oc=5",
+      "impact": "直接衝擊 AI 晶片與台灣半導體供應鏈估值與訂單能見度"
+    },
+    {
+      "event_class": "實際事件",
+      "category": "美國半導體出口管制",
+      "title": "〈美股盤後〉美眾院通過晶片管制法案！費半逆勢收黑 那指重返25000點",
+      "source": "Yahoo股市",
+      "pub_time": "2026-12-22 06:02",
+      "link": "https://news.google.com/rss/articles/CBMingNBVV95cUxOWE1BMi1SSlE5V0pZbUVwWmloODlXZE5VbzhTb2JjN2hTbkN6cG95c0pzaWxFU3BHOXpBb2xoMEd4UWhuZ2VBNFNUYkVCdWYwT3RzWHlCVGVOY1QtM3hkaGhVVGQxUXdkZWpzMzNDeWRacm0teVR5QTZhRUtDSmNLa29OTkxlS2NVVUFmSm1Dc3kxM05uME5Kd2o1TmdsT1JUR1hsWkVwdWhZaEVpUHJSTjFyQ1pKeG8yZTkzYUxhMHhYZ3NBRnNlQzN3ckxVR0JER0cxcVNXOWRzN1cxM2tENWNOTkdBVEt1cmdvVUpIdWZHWkdfbUhOVTFGNlJPblRlbGU4LTQ5T3F2UExyQ0Eydk4wYWxmOFB6QWJTOGFTVENDeFc3b2RTa09JNWdJem9TWW9xYW5Ya2JkSXBxMXZBOFZsWWxZQWhILWloS3U2dFV0akVIVW5QMF8yVkZ4aDZUb21qNkFEdEJtcldyUkRzMjJzOWJId3c1TWdkN05BeW14ZHVnQTRRcl8xUkozeV9RNzNzanV6ZWJJM0lYV2c?oc=5",
       "impact": "直接衝擊 AI 晶片與台灣半導體供應鏈估值與訂單能見度"
     }
   ],
   "excluded": [
     {
-      "title": "美股早盤／台股回4萬再等等？美股四指僅費半跌逾1% Anthropic重挫8%、台積電ADR反漲近1%",
+      "title": "台股盤中／殺逾500點後拉升！力守39K 台積電跌25元",
       "reason": "非官方政策預告（僅媒體報導）"
     },
     {
-      "title": "費半狂飆5.99%點火！台股強彈逾1200點重返38K 台積電躍過5日線",
+      "title": "台積電慘崩35元！台達電、日月光齊跌2% 台股開低跌521點回測39000點大關",
+      "reason": "非官方政策預告（僅媒體報導）"
+    },
+    {
+      "title": "台股下跌近500點力守3萬9關卡 台積電下跌35元",
       "reason": "非官方政策預告（僅媒體報導）"
     }
   ]

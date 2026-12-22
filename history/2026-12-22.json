@@ -13,7 +13,7 @@
   "expected_gap": "-0.85% ~ +0.81%",
   "expected_gap_mid": -0.02,
   "gap_half_width": 0.83,
-  "in_gap_range": null,
+  "in_gap_range": true,
   "sub_scores": {
     "overnight": 47.5,
     "chips": 63.9,
@@ -25,11 +25,11 @@
   "txf_night_status": "OK",
   "geo_bear_count": 4,
   "foreign_oi_net": -104631,
-  "actual_gap_pct": null,
-  "actual_close_pct": null,
-  "open_hit": "⏳ 待結算",
-  "close_hit": "⏳ 待結算",
-  "hit": "⏳ 待結算",
+  "actual_gap_pct": -0.75,
+  "actual_close_pct": -1.11,
+  "open_hit": "➖ 觀望",
+  "close_hit": "➖ 觀望",
+  "hit": "➖ 觀望",
   "raw_inputs": {
     "market_quotes": {
       "0050.TW": {
