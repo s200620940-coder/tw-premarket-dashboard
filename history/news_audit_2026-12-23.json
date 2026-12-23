@@ -1,0 +1,68 @@
+{
+  "date": "2026-12-23",
+  "generated_at": "2026-12-23 11:40:01",
+  "counts": {
+    "expired_time_window": 167,
+    "spam_filtered": 10,
+    "duplicate_exact": 16,
+    "dedup_merged": 0,
+    "geo_whitelist_filtered": 156,
+    "crypto_or_excluded": 0,
+    "political_opinion": 0,
+    "non_official_policy": 8
+  },
+  "flagged": [
+    {
+      "event_class": "實際事件",
+      "category": "美國半導體出口管制",
+      "title": "台積電跌破五日線！美晶片管制＋OpenAI大砍硬體支出衝擊 分析師：2000元有撐",
+      "source": "Yahoo股市",
+      "pub_time": "2026-12-23 09:22",
+      "link": "https://news.google.com/rss/articles/CBMi0gNBVV95cUxPM0RZQzdCekJRa3RGMzlWanVjWHl6bDMydkVGNGJrVlU0cWNjMTlTYmtheUUxSjVFQkZ5TlFCQzc1cUNmb3ktSXA4YlhJbFNlQjQ1V0J6OGdYWUdXUUVaalExTGppaVRyaDFJZGd3VlVaZnM5T0lhelZTR29EMjJ4UkVUZm9mMW5EWGdKd3R0NFVkc2w0cDNFNXdKYTZqLXp4MUFvSHE5clFoRGdRMjI1Ny1PNUdSN3RWb0x6SEwzR3Y4WTJlVWh3VG5Rcmw0UGtvX251c2RtRkU3ZnJORWlrVWRBYzNFdWIyWkNMcktqRHM2TVlhQVNTT0I1WGt3bGlqM1AxQnBWZDlacnRiT24zQ3dldTBET3lYbExxbW52amVzOVpTTmtCOVRmN0VuREY4TFVkc3dJWXNwNk92b05mZFh0MjhaWjNCdEh5U0VpeTRLa3ROblJFM1BIWlpkOVBuMGFXN2lBTXRaQVFXUU5HSjhSSjdpODBRTTRWby1jTFNyQVU3ZUtqZ1BVbEJiQlkxa1NjcUpkYVM5Q2hSNGNqR0c4a3lDY004ZHp1Y2xiTjNFa0E5UU8tNnlDZHZiRi03dGk4cFVDSEVsRUk4YmllSk5R?oc=5",
+      "impact": "直接衝擊 AI 晶片與台灣半導體供應鏈估值與訂單能見度"
+    },
+    {
+      "event_class": "政策預告",
+      "category": "美國半導體出口管制",
+      "title": "Stock Market News, Dec. 22, 2026: Dow ends flat, S&P 500 and Nasdaq snap 4-day win streaks as chip stocks come under pressure after Congress passes AI chip export controls",
+      "source": "MarketWatch",
+      "pub_time": "2026-12-23 06:52",
+      "link": "https://news.google.com/rss/articles/CBMivwFBVV95cUxONUlhYkZSYklOaUFZQ0JFakpFR296Y3MzQk5qVHZydEg0UkJBNHZWREdxNTZ1dlhnakN0RlYwOUluN0xYQ1c5eXlqc0ZnTzlveGYtZ05tR1Y1Wk5ING1XSTRDTml4OWZ2YUVTb2h4VFVrM2hQSFBTQXo5My1SaWRsaU1oSnd5OUFMbkplbm5nMEJnNS1zYlhseFBnTWlUajdUYVdlWFJGbGtEcjdCeHhSaXF0cnVfVlh3ZzFBdXZLSQ?oc=5",
+      "impact": "直接衝擊 AI 晶片與台灣半導體供應鏈估值與訂單能見度"
+    }
+  ],
+  "excluded": [
+    {
+      "title": "台股盤中／出口管制爆殺盤！狂瀉千點 權值股全倒、台積電跌60元",
+      "reason": "非官方政策預告（僅媒體報導）"
+    },
+    {
+      "title": "台股又摜破3萬8！台積電領逾1100家跳水 指數跌逾千點",
+      "reason": "非官方政策預告（僅媒體報導）"
+    },
+    {
+      "title": "費半大跌拖累台股早盤走弱台積電下跌逾1％ 網通族群逆勢揚- 證券",
+      "reason": "非官方政策預告（僅媒體報導）"
+    },
+    {
+      "title": "美股晶片股遭拋售！台股早盤重挫逾400點、台積電開盤跌20元 | 股匯投資 | 財經",
+      "reason": "非官方政策預告（僅媒體報導）"
+    },
+    {
+      "title": "台股開盤》台積電領AI股下殺 指數跌逾460點",
+      "reason": "非官方政策預告（僅媒體報導）"
+    },
+    {
+      "title": "台積電跌20元至2125　台股跌224點回測38400",
+      "reason": "非官方政策預告（僅媒體報導）"
+    },
+    {
+      "title": "AI Chip Export Control Bills Sink Semiconductors. Here's What Investors Should Do Next.",
+      "reason": "非官方政策預告（僅媒體報導）"
+    },
+    {
+      "title": "Nasdaq ends over 1% lower as new U.S. chip export curbs dent year-end rally hopes",
+      "reason": "非官方政策預告（僅媒體報導）"
+    }
+  ]
+}
