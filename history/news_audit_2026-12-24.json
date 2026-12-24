@@ -1,12 +1,12 @@
 {
   "date": "2026-12-24",
-  "generated_at": "2026-12-24 09:44:53",
+  "generated_at": "2026-12-24 10:56:51",
   "counts": {
-    "expired_time_window": 183,
+    "expired_time_window": 181,
     "spam_filtered": 12,
-    "duplicate_exact": 14,
+    "duplicate_exact": 16,
     "dedup_merged": 0,
-    "geo_whitelist_filtered": 143,
+    "geo_whitelist_filtered": 146,
     "crypto_or_excluded": 1,
     "political_opinion": 0,
     "non_official_policy": 0
@@ -31,12 +31,12 @@
       "impact": "直接衝擊 AI 晶片與台灣半導體供應鏈估值與訂單能見度"
     },
     {
-      "event_class": "實際事件",
+      "event_class": "政策預告",
       "category": "美國半導體出口管制",
-      "title": "美中關稅戰暫緩重燃 AI晶片管制仍是新戰場",
-      "source": "Yahoo新聞",
-      "pub_time": "2026-12-24 06:27",
-      "link": "https://news.google.com/rss/articles/CBMirwJBVV95cUxPTGxYZ21RR0NkdnhXUU5GSENxNnBTWlNOVzNOMEJBVTFqTDdOeXVCTXI4dUZ0cWdVNXNaUG45YndXalMzNGlMXzE3UWY2NGprb0ZFcE1ZTE5FMjhFV3pwNTVWUGVVQWtrZ2hCcWJraC02QlVZMTQ4OTgzTzFDOHFscU16SkNjdENYeWNOSzZ3aEx4R3ZuelNXcjRDVGVxUmFTUHNrZHFrc1BtVWdPeC1uQW1UeEpNMExsQUltVy1oanhKRmJKNU5odWlWTnZRdDYySVNKb0dEcnV0QlhLVl9xU253ZFJXYzVEa0p5X2dpM1Y0UFFNT0daSzhQdzhBc19jVUhGeWlSQUw5ZV9pZWd1UEJXYTl0M2g1VWtrcTNwbkNZRUF4bUlZc1dZSGluZ0k?oc=5",
+      "title": "Are Semiconductor ETFs at Risk as US Congress Curbs AI Chip Exports?",
+      "source": "Yahoo Finance",
+      "pub_time": "2026-12-23 21:00",
+      "link": "https://news.google.com/rss/articles/CBMioAFBVV95cUxQb2VzbHpvZGhkRllPQlBVNzVYNHVXZE4xX0VabFl3YkgxMU04LVZyVV9MM0tUY2hWd0t6YVEzd2x1N3VqM05aM194YjR1RzdRYXhSbkhkZ0tvTXlXN19fVWctX0k5RlpRejZ3WUJZZXZ4SzY2MmN4Tjl1OVFZbWE5V2txOEl3R2FBeS1YeGxPdHQ4WUp1SW1zajRVcnBCbG9o?oc=5",
       "impact": "直接衝擊 AI 晶片與台灣半導體供應鏈估值與訂單能見度"
     }
   ],
