@@ -1,0 +1,49 @@
+{
+  "date": "2026-12-24",
+  "generated_at": "2026-12-24 09:44:53",
+  "counts": {
+    "expired_time_window": 183,
+    "spam_filtered": 12,
+    "duplicate_exact": 14,
+    "dedup_merged": 0,
+    "geo_whitelist_filtered": 143,
+    "crypto_or_excluded": 1,
+    "political_opinion": 0,
+    "non_official_policy": 0
+  },
+  "flagged": [
+    {
+      "event_class": "實際事件",
+      "category": "美國半導體出口管制",
+      "title": "國際財經：傳美議員建議川普祭關稅減讓，換歐亞盟友配合收緊對中晶片管制",
+      "source": "富聯網",
+      "pub_time": "2026-12-24 07:45",
+      "link": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxPMDhWcElyVlh0OHNnMGtqa3Q3bkpVM1cyMksxRS12QlJodHFQX1ZXaGpwSTJucmVPbzJxc2pjb0RPU0F5Und6QWdrR1paN1VkQnpzQU9OTElSSjBRS3NwdFM1cGk3ME1yOFR3M1ZoQkRzQ0tuRDFJaEsxMF9UV005MmxqUTJTUWU3?oc=5",
+      "impact": "直接衝擊 AI 晶片與台灣半導體供應鏈估值與訂單能見度"
+    },
+    {
+      "event_class": "實際事件",
+      "category": "美國半導體出口管制",
+      "title": "美財長宣佈美中關稅休戰延至明年7月 川普警告晶片管制恐掀「大規模貿易戰」",
+      "source": "Yahoo新聞",
+      "pub_time": "2026-12-24 07:33",
+      "link": "https://news.google.com/rss/articles/CBMi1wNBVV95cUxPMlpWQnhwWm1iaVN5VXJyVW01MTVjaFJOYjhxU01JM3haOWQybGxCMnN0S2EtUTVXZnNrX0VwX0FiaHBlUVpBclVqWW9FMHI0VThBRkpGWXFrM1hsdkR0M2txQVV3M2xCX29hYUwtS2hhX05ZeEo1clZLcldXWXFDejJyajVsdnMxMnEyZEIxaHMxd0lJeHZTS0VQOE85STBpbVc2bG9mZjJmVm9JZlMxUFJiX0dZeWpWblhWRjFzTlVHR3plcFBkNlJTdk9zdGw3czVEYUFONzRJekI5MGJaRm5ZUTN0UlBvQTFPQll1Rzlua2F2alY5UjBCRDdQRUktTUVPNjVUc1lxTjgxU3IyeGFtLXpTN3o5N2R5a1YtT0t1YVdaUFRka2phU1hXb3UzVWQ5aHBaV2VIWjh1eWhoVEpjanBTSWJ0VUtNWXhDWE90MTh0RWJ6eG82am9WWkExZGJTQkUzNjdUZzVGOUlGM0hueDJsaHVnZ0xjVDlYSEhWbll2ZXlrazJfZEZONG8xbThTYldxU2g1SmRLc1JLYUFBQ0hXM3FZU3l6VUs5VXhwVEZwOUpWMV9SWFFyaUhfZ0N2RzdqV3RTTmdLVFNpbXp4OXJ0UG8?oc=5",
+      "impact": "直接衝擊 AI 晶片與台灣半導體供應鏈估值與訂單能見度"
+    },
+    {
+      "event_class": "實際事件",
+      "category": "美國半導體出口管制",
+      "title": "美中關稅戰暫緩重燃 AI晶片管制仍是新戰場",
+      "source": "Yahoo新聞",
+      "pub_time": "2026-12-24 06:27",
+      "link": "https://news.google.com/rss/articles/CBMirwJBVV95cUxPTGxYZ21RR0NkdnhXUU5GSENxNnBTWlNOVzNOMEJBVTFqTDdOeXVCTXI4dUZ0cWdVNXNaUG45YndXalMzNGlMXzE3UWY2NGprb0ZFcE1ZTE5FMjhFV3pwNTVWUGVVQWtrZ2hCcWJraC02QlVZMTQ4OTgzTzFDOHFscU16SkNjdENYeWNOSzZ3aEx4R3ZuelNXcjRDVGVxUmFTUHNrZHFrc1BtVWdPeC1uQW1UeEpNMExsQUltVy1oanhKRmJKNU5odWlWTnZRdDYySVNKb0dEcnV0QlhLVl9xU253ZFJXYzVEa0p5X2dpM1Y0UFFNT0daSzhQdzhBc19jVUhGeWlSQUw5ZV9pZWd1UEJXYTl0M2g1VWtrcTNwbkNZRUF4bUlZc1dZSGluZ0k?oc=5",
+      "impact": "直接衝擊 AI 晶片與台灣半導體供應鏈估值與訂單能見度"
+    }
+  ],
+  "excluded": [
+    {
+      "title": "歐盟擴大對俄制裁打擊洗錢 2027年起全面封殺吉爾吉斯加密貨幣商",
+      "reason": "加密貨幣或排除清單"
+    }
+  ]
+}
