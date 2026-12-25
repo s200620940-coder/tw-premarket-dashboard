@@ -1,0 +1,186 @@
+{
+  "date": "2026-12-25",
+  "source": "live",
+  "model_version": "V2.4",
+  "param_version": "V2.4-20261221",
+  "generated_at": "2026-12-25 09:39:08",
+  "data_cutoff": "2026-12-25 09:39 (Asia/Taipei)",
+  "updated_at": "2026-12-25 09:39:08",
+  "locked_premarket": false,
+  "direction": "觀望／訊號分歧",
+  "score": 43,
+  "confidence": "中",
+  "expected_gap": "-0.93% ~ +0.73%",
+  "expected_gap_mid": -0.1,
+  "gap_half_width": 0.83,
+  "in_gap_range": null,
+  "sub_scores": {
+    "overnight": 49.7,
+    "chips": 52.3,
+    "technical": 13.0,
+    "news": 48.3
+  },
+  "baseline_dir": "N/A",
+  "baseline_open_hit": "⏳ 待結算",
+  "txf_night_status": "MISSING: 連線或解析錯誤：403 Client Error: Forbidden for url: https://mis.taifex.com.tw/futures/api/getQuoteList",
+  "geo_bear_count": 1,
+  "foreign_oi_net": -99484,
+  "actual_gap_pct": null,
+  "actual_close_pct": null,
+  "open_hit": "⏳ 待結算",
+  "close_hit": "⏳ 待結算",
+  "hit": "⏳ 待結算",
+  "raw_inputs": {
+    "market_quotes": {
+      "0050.TW": {
+        "date": "2026-12-24",
+        "close": 89.25,
+        "pct_change": 2.5273
+      },
+      "2330.TW": {
+        "date": "2026-12-24",
+        "close": 2120.0,
+        "pct_change": 2.6634
+      },
+      "AAPL": {
+        "date": "2026-12-24",
+        "close": 345.67,
+        "pct_change": 0.9462
+      },
+      "AMZN": {
+        "date": "2026-12-24",
+        "close": 274.21,
+        "pct_change": 0.355
+      },
+      "AVGO": {
+        "date": "2026-12-24",
+        "close": 398.38,
+        "pct_change": -0.3178
+      },
+      "DX-Y.NYB": {
+        "date": "2026-12-24",
+        "close": 106.06400299072266,
+        "pct_change": -0.2877
+      },
+      "ES=F": {
+        "date": "2026-12-24",
+        "close": 7494.25,
+        "pct_change": 0.7089
+      },
+      "GOOGL": {
+        "date": "2026-12-24",
+        "close": 292.91,
+        "pct_change": 1.2059
+      },
+      "META": {
+        "date": "2026-12-24",
+        "close": 736.89,
+        "pct_change": 0.9134
+      },
+      "MSFT": {
+        "date": "2026-12-24",
+        "close": 466.63,
+        "pct_change": 1.395
+      },
+      "NQ=F": {
+        "date": "2026-12-24",
+        "close": 28272.5,
+        "pct_change": 0.4619
+      },
+      "NVDA": {
+        "date": "2026-12-24",
+        "close": 141.83,
+        "pct_change": 0.7244
+      },
+      "QQQ": {
+        "date": "2026-12-24",
+        "close": 680.84,
+        "pct_change": 0.5286
+      },
+      "TSLA": {
+        "date": "2026-12-24",
+        "close": 393.52,
+        "pct_change": -0.1269
+      },
+      "TSM": {
+        "date": "2026-12-24",
+        "close": 348.11,
+        "pct_change": -0.4974
+      },
+      "TWD=X": {
+        "date": "2026-12-25",
+        "close": 32.983001708984375,
+        "pct_change": -0.2139
+      },
+      "^GSPC": {
+        "date": "2026-12-24",
+        "close": 7430.93017578125,
+        "pct_change": 0.7114
+      },
+      "^IXIC": {
+        "date": "2026-12-24",
+        "close": 25187.150390625,
+        "pct_change": 0.632
+      },
+      "^SOX": {
+        "date": "2026-12-24",
+        "close": 9743.2529296875,
+        "pct_change": -0.8953
+      },
+      "^TNX": {
+        "date": "2026-12-24",
+        "close": 5.0279998779296875,
+        "pct_change": 0.0
+      },
+      "^TWII": {
+        "date": "2026-12-24",
+        "close": 38040.02,
+        "pct_change": 2.063
+      },
+      "^VIX": {
+        "date": "2026-12-24",
+        "close": 14.819999694824219,
+        "pct_change": -5.4847
+      }
+    },
+    "twse_institutional": {
+      "available": true,
+      "date": "2026-12-24",
+      "foreign_bn": 253.0,
+      "trust_bn": -49.9,
+      "dealer_bn": 20.69,
+      "total_bn": 223.79
+    },
+    "taifex_foreign_oi": {
+      "available": true,
+      "date": "2026-12-24",
+      "foreign_oi_net": -99484,
+      "foreign_day_chg": -1467
+    },
+    "taifex_txf_night": {
+      "available": false,
+      "symbol": "N/A",
+      "session": "台指期夜盤",
+      "close": null,
+      "change": 0.0,
+      "pct_change": 0.0,
+      "market_date": null,
+      "market_time": null,
+      "source": "TAIFEX mis.taifex.com.tw getQuoteList (MarketType=1)",
+      "fetched_at": "2026-12-25 09:39:08",
+      "error_reason": "連線或解析錯誤：403 Client Error: Forbidden for url: https://mis.taifex.com.tw/futures/api/getQuoteList"
+    },
+    "major_events": [],
+    "news_audit_counts": {
+      "expired_time_window": 219,
+      "spam_filtered": 4,
+      "duplicate_exact": 18,
+      "dedup_merged": 0,
+      "geo_whitelist_filtered": 146,
+      "crypto_or_excluded": 0,
+      "political_opinion": 1,
+      "non_official_policy": 6
+    },
+    "rollover_flags": {}
+  }
+}
