@@ -1,12 +1,12 @@
 {
   "date": "2026-12-25",
-  "generated_at": "2026-12-25 09:39:08",
+  "generated_at": "2026-12-25 10:48:03",
   "counts": {
-    "expired_time_window": 219,
+    "expired_time_window": 220,
     "spam_filtered": 4,
-    "duplicate_exact": 18,
+    "duplicate_exact": 16,
     "dedup_merged": 0,
-    "geo_whitelist_filtered": 146,
+    "geo_whitelist_filtered": 143,
     "crypto_or_excluded": 0,
     "political_opinion": 1,
     "non_official_policy": 6
