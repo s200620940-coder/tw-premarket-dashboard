@@ -8,6 +8,6 @@
   "market_date": null,
   "market_time": null,
   "source": "TAIFEX mis.taifex.com.tw getQuoteList (MarketType=1)",
-  "fetched_at": "2026-12-25 10:48:03",
+  "fetched_at": "2026-12-26 09:32:12",
   "error_reason": "連線或解析錯誤：403 Client Error: Forbidden for url: https://mis.taifex.com.tw/futures/api/getQuoteList"
 }

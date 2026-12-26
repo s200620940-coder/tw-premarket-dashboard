@@ -1,0 +1,44 @@
+{
+  "date": "2026-12-26",
+  "generated_at": "2026-12-26 09:32:12",
+  "counts": {
+    "expired_time_window": 267,
+    "spam_filtered": 14,
+    "duplicate_exact": 17,
+    "dedup_merged": 0,
+    "geo_whitelist_filtered": 130,
+    "crypto_or_excluded": 0,
+    "political_opinion": 0,
+    "non_official_policy": 2
+  },
+  "flagged": [
+    {
+      "event_class": "實際事件",
+      "category": "能源／航運供應衝擊",
+      "title": "Two tankers hit mines east of Hormuz, Iranian navy says",
+      "source": "Middle East Eye",
+      "pub_time": "2026-12-26 06:26",
+      "link": "https://news.google.com/rss/articles/CBMirAFBVV95cUxNMzlycjJtOU5jWVJDTWdNVmUzV1N6ajE4bkprRkJ2LVVudlBMcFZFa1BNOVFaQld4dTdSNVB0WmdQYVBJenhXVmxSRk9TMmZGQVY4MzJKV1h1VFpPRlFLYzdKRWxldXlaRndncDl6QWJZMmFkUVVkV2Y3QWtvZ0p5WVc4XzItTkFsMUdYOGFfNUlUNTZSR21pRUJMbV94aUw4cmJBSmNXWVVfSTlP?oc=5",
+      "impact": "推升通膨預期並衝擊能源進口國企業毛利"
+    },
+    {
+      "event_class": "實際事件",
+      "category": "重大地緣衝突",
+      "title": "Cubans find little to celebrate as hardships mount with sanctions and U.S. energy blockade",
+      "source": "PBS",
+      "pub_time": "2026-12-26 03:47",
+      "link": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxNa1RSX0h5dW8wN05xSGdJNE81Q0ZkcjlQR2w2d1N4dTZ4NHhhVmlGZ1dyMHZzOWVfNUtTVmdCai1BeXZyQ2l6RE9GTUxVSUx6bXEzblhibElMX0RkcEx2elZ2V19LaURlS0RvSDFWVWI5ejNUcTBVUEx5YnNyNzl1TnJoRGhEbkpMbFlBZUM4UUlUakM4NW1HYjhIUTQxYk5NRF81ZWhxRWI1a3cyRTFkM0tOVklSSWNoUHJCOGd2LVlTdw?oc=5",
+      "impact": "引發全球資金避險與台股外資短線波動"
+    }
+  ],
+  "excluded": [
+    {
+      "title": "美股平安夜多收紅！費半獨憔悴 台積電ADR下跌0.5％",
+      "reason": "非官方政策預告（僅媒體報導）"
+    },
+    {
+      "title": "聖誕夜半日盤 台積電ADR溢價8.5%",
+      "reason": "非官方政策預告（僅媒體報導）"
+    }
+  ]
+}

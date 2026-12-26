@@ -1,0 +1,205 @@
+{
+  "date": "2026-12-26",
+  "source": "live",
+  "model_version": "V2.4",
+  "param_version": "V2.4-20261221",
+  "generated_at": "2026-12-26 09:32:12",
+  "data_cutoff": "2026-12-26 09:32 (Asia/Taipei)",
+  "updated_at": "2026-12-26 09:32:12",
+  "locked_premarket": false,
+  "direction": "觀望／訊號分歧",
+  "score": 45,
+  "confidence": "低",
+  "expected_gap": "-0.93% ~ +0.73%",
+  "expected_gap_mid": -0.1,
+  "gap_half_width": 0.83,
+  "in_gap_range": null,
+  "sub_scores": {
+    "overnight": 49.7,
+    "chips": 63.5,
+    "technical": 13.0,
+    "news": 50.0
+  },
+  "baseline_dir": "N/A",
+  "baseline_open_hit": "⏳ 待結算",
+  "txf_night_status": "MISSING: 連線或解析錯誤：403 Client Error: Forbidden for url: https://mis.taifex.com.tw/futures/api/getQuoteList",
+  "geo_bear_count": 2,
+  "foreign_oi_net": -99484,
+  "actual_gap_pct": null,
+  "actual_close_pct": null,
+  "open_hit": "⏳ 待結算",
+  "close_hit": "⏳ 待結算",
+  "hit": "⏳ 待結算",
+  "raw_inputs": {
+    "market_quotes": {
+      "0050.TW": {
+        "date": "2026-12-24",
+        "close": 89.25,
+        "pct_change": 2.5273
+      },
+      "2330.TW": {
+        "date": "2026-12-24",
+        "close": 2120.0,
+        "pct_change": 2.6634
+      },
+      "AAPL": {
+        "date": "2026-12-24",
+        "close": 345.6700134277344,
+        "pct_change": 0.9462
+      },
+      "AMZN": {
+        "date": "2026-12-24",
+        "close": 274.2099914550781,
+        "pct_change": 0.355
+      },
+      "AVGO": {
+        "date": "2026-12-24",
+        "close": 398.3800048828125,
+        "pct_change": -0.3178
+      },
+      "DX-Y.NYB": {
+        "date": "2026-12-24",
+        "close": 106.05999755859375,
+        "pct_change": -0.2914
+      },
+      "ES=F": {
+        "date": "2026-12-24",
+        "close": 7494.25,
+        "pct_change": 0.7089
+      },
+      "GOOGL": {
+        "date": "2026-12-24",
+        "close": 292.9100036621094,
+        "pct_change": 1.2059
+      },
+      "META": {
+        "date": "2026-12-24",
+        "close": 736.8900146484375,
+        "pct_change": 0.9134
+      },
+      "MSFT": {
+        "date": "2026-12-24",
+        "close": 466.6300048828125,
+        "pct_change": 1.395
+      },
+      "NQ=F": {
+        "date": "2026-12-24",
+        "close": 28272.5,
+        "pct_change": 0.4619
+      },
+      "NVDA": {
+        "date": "2026-12-24",
+        "close": 141.8300018310547,
+        "pct_change": 0.7244
+      },
+      "QQQ": {
+        "date": "2026-12-24",
+        "close": 680.8400268554688,
+        "pct_change": 0.5286
+      },
+      "TSLA": {
+        "date": "2026-12-24",
+        "close": 393.5199890136719,
+        "pct_change": -0.1269
+      },
+      "TSM": {
+        "date": "2026-12-24",
+        "close": 348.1099853515625,
+        "pct_change": -0.4974
+      },
+      "TWD=X": {
+        "date": "2026-12-25",
+        "close": 32.983,
+        "pct_change": -0.2139
+      },
+      "^GSPC": {
+        "date": "2026-12-24",
+        "close": 7430.93017578125,
+        "pct_change": 0.7114
+      },
+      "^IXIC": {
+        "date": "2026-12-24",
+        "close": 25187.150390625,
+        "pct_change": 0.632
+      },
+      "^SOX": {
+        "date": "2026-12-24",
+        "close": 9743.25,
+        "pct_change": -0.8953
+      },
+      "^TNX": {
+        "date": "2026-12-24",
+        "close": 5.0279998779296875,
+        "pct_change": 0.0
+      },
+      "^TWII": {
+        "date": "2026-12-24",
+        "close": 38040.01953125,
+        "pct_change": 2.063
+      },
+      "^VIX": {
+        "date": "2026-12-24",
+        "close": 14.819999694824219,
+        "pct_change": -5.4847
+      }
+    },
+    "twse_institutional": {
+      "available": true,
+      "date": "2026-12-24",
+      "foreign_bn": 253.0,
+      "trust_bn": -49.9,
+      "dealer_bn": 20.69,
+      "total_bn": 223.79
+    },
+    "taifex_foreign_oi": {
+      "available": true,
+      "date": "2026-12-24",
+      "foreign_oi_net": -99484,
+      "foreign_day_chg": -1467
+    },
+    "taifex_txf_night": {
+      "available": false,
+      "symbol": "N/A",
+      "session": "台指期夜盤",
+      "close": null,
+      "change": 0.0,
+      "pct_change": 0.0,
+      "market_date": null,
+      "market_time": null,
+      "source": "TAIFEX mis.taifex.com.tw getQuoteList (MarketType=1)",
+      "fetched_at": "2026-12-26 09:32:12",
+      "error_reason": "連線或解析錯誤：403 Client Error: Forbidden for url: https://mis.taifex.com.tw/futures/api/getQuoteList"
+    },
+    "major_events": [
+      {
+        "event_class": "實際事件",
+        "category": "能源／航運供應衝擊",
+        "title": "Two tankers hit mines east of Hormuz, Iranian navy says",
+        "source": "Middle East Eye",
+        "pub_time": "2026-12-26 06:26",
+        "link": "https://news.google.com/rss/articles/CBMirAFBVV95cUxNMzlycjJtOU5jWVJDTWdNVmUzV1N6ajE4bkprRkJ2LVVudlBMcFZFa1BNOVFaQld4dTdSNVB0WmdQYVBJenhXVmxSRk9TMmZGQVY4MzJKV1h1VFpPRlFLYzdKRWxldXlaRndncDl6QWJZMmFkUVVkV2Y3QWtvZ0p5WVc4XzItTkFsMUdYOGFfNUlUNTZSR21pRUJMbV94aUw4cmJBSmNXWVVfSTlP?oc=5",
+        "impact": "推升通膨預期並衝擊能源進口國企業毛利"
+      },
+      {
+        "event_class": "實際事件",
+        "category": "重大地緣衝突",
+        "title": "Cubans find little to celebrate as hardships mount with sanctions and U.S. energy blockade",
+        "source": "PBS",
+        "pub_time": "2026-12-26 03:47",
+        "link": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxNa1RSX0h5dW8wN05xSGdJNE81Q0ZkcjlQR2w2d1N4dTZ4NHhhVmlGZ1dyMHZzOWVfNUtTVmdCai1BeXZyQ2l6RE9GTUxVSUx6bXEzblhibElMX0RkcEx2elZ2V19LaURlS0RvSDFWVWI5ejNUcTBVUEx5YnNyNzl1TnJoRGhEbkpMbFlBZUM4UUlUakM4NW1HYjhIUTQxYk5NRF81ZWhxRWI1a3cyRTFkM0tOVklSSWNoUHJCOGd2LVlTdw?oc=5",
+        "impact": "引發全球資金避險與台股外資短線波動"
+      }
+    ],
+    "news_audit_counts": {
+      "expired_time_window": 267,
+      "spam_filtered": 14,
+      "duplicate_exact": 17,
+      "dedup_merged": 0,
+      "geo_whitelist_filtered": 130,
+      "crypto_or_excluded": 0,
+      "political_opinion": 0,
+      "non_official_policy": 2
+    },
+    "rollover_flags": {}
+  }
+}
