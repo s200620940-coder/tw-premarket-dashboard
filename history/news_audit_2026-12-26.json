@@ -1,17 +1,26 @@
 {
   "date": "2026-12-26",
-  "generated_at": "2026-12-26 09:32:12",
+  "generated_at": "2026-12-26 10:39:57",
   "counts": {
-    "expired_time_window": 267,
-    "spam_filtered": 14,
-    "duplicate_exact": 17,
+    "expired_time_window": 273,
+    "spam_filtered": 12,
+    "duplicate_exact": 18,
     "dedup_merged": 0,
-    "geo_whitelist_filtered": 130,
-    "crypto_or_excluded": 0,
+    "geo_whitelist_filtered": 124,
+    "crypto_or_excluded": 1,
     "political_opinion": 0,
-    "non_official_policy": 2
+    "non_official_policy": 0
   },
   "flagged": [
+    {
+      "event_class": "實際事件",
+      "category": "能源／航運供應衝擊",
+      "title": "US-Iran War: IRGC Claims Two More Oil Tankers Exploded After Hitting Mines Near Hormuz",
+      "source": "NDTV Profit",
+      "pub_time": "2026-12-26 10:18",
+      "link": "https://news.google.com/rss/articles/CBMixgFBVV95cUxNZE5nR1pJRmJSSUhJaWlHd3pUME1aNl8yM0x2bl9raTgweTFMR2hGREJoNHhoUUtTcm81dmtDUmx0dXJ0b202VlNBMEJnRmZ0aDlmU3ZOUmlzRWVjckVsMmgwc3pJRHMzR1JGcDRKeGJnT2tOLU9iMzNndWVmSVBnYWhBc2poYWJfR3JESWFHbXE4ZHRncFcwdmVnTUUzakYwNVliSkJSaEhNMDRGbFBJQXBQbEVFcWtmdGozRlFSREs5bmlBTHc?oc=5",
+      "impact": "推升通膨預期並衝擊能源進口國企業毛利"
+    },
     {
       "event_class": "實際事件",
       "category": "能源／航運供應衝擊",
@@ -33,12 +42,8 @@
   ],
   "excluded": [
     {
-      "title": "美股平安夜多收紅！費半獨憔悴 台積電ADR下跌0.5％",
-      "reason": "非官方政策預告（僅媒體報導）"
-    },
-    {
-      "title": "聖誕夜半日盤 台積電ADR溢價8.5%",
-      "reason": "非官方政策預告（僅媒體報導）"
+      "title": "歐盟擴大對俄制裁打擊洗錢 2027年起全面封殺吉爾吉斯加密貨幣商",
+      "reason": "加密貨幣或排除清單"
     }
   ]
 }
