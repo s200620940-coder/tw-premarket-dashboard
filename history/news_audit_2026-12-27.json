@@ -1,0 +1,29 @@
+{
+  "date": "2026-12-27",
+  "generated_at": "2026-12-27 09:00:03",
+  "counts": {
+    "expired_time_window": 281,
+    "spam_filtered": 9,
+    "duplicate_exact": 26,
+    "dedup_merged": 0,
+    "geo_whitelist_filtered": 126,
+    "crypto_or_excluded": 0,
+    "political_opinion": 0,
+    "non_official_policy": 3
+  },
+  "flagged": [],
+  "excluded": [
+    {
+      "title": "台股盤前／費半尾盤翻黑！台積電期貨跌17元 台股明開盤恐不妙",
+      "reason": "非官方政策預告（僅媒體報導）"
+    },
+    {
+      "title": "Taiwan Semiconductor (TSMC) Makes Chips for Nvidia, AMD, Apple, and Broadcom. Here's Why That's a Superpower.",
+      "reason": "非官方政策預告（僅媒體報導）"
+    },
+    {
+      "title": "美股平安夜多收紅！費半獨憔悴 台積電ADR下跌0.5％",
+      "reason": "非官方政策預告（僅媒體報導）"
+    }
+  ]
+}
