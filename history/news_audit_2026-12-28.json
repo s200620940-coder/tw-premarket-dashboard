@@ -1,17 +1,26 @@
 {
   "date": "2026-12-28",
-  "generated_at": "2026-12-28 09:32:16",
+  "generated_at": "2026-12-28 10:26:19",
   "counts": {
-    "expired_time_window": 200,
-    "spam_filtered": 14,
-    "duplicate_exact": 21,
+    "expired_time_window": 201,
+    "spam_filtered": 16,
+    "duplicate_exact": 22,
     "dedup_merged": 0,
-    "geo_whitelist_filtered": 155,
+    "geo_whitelist_filtered": 156,
     "crypto_or_excluded": 0,
     "political_opinion": 0,
-    "non_official_policy": 0
+    "non_official_policy": 3
   },
   "flagged": [
+    {
+      "event_class": "實際事件",
+      "category": "重大地緣衝突",
+      "title": "Ukraine war briefing: Zelenskyy hails strike on Russia using only Ukrainian-made missiles",
+      "source": "The Guardian",
+      "pub_time": "2026-12-28 10:15",
+      "link": "https://news.google.com/rss/articles/CBMipwFBVV95cUxQMHNSVDhyRXBwN2pGYnZmdmJ1eDN4SlpKVGtBb3lZQ1c0SGM3YXo0bUNTcVFEWjZ5b2FvZ0prVEZNbi1MM0MyaGtqM0FyWUVENHpSLVNWakFwLVdTcEM2MlZZLUJ6VFVWa0lWdWd0VEVfX0taTm1OdTMyRnJMZmRiNUZNRndTNk40ZTBRM1pxdWY1aUVoYVRIYWlRY0JLeXZSakFucHhENA?oc=5",
+      "impact": "引發全球資金避險與台股外資短線波動"
+    },
     {
       "event_class": "實際事件",
       "category": "台灣半導體供應鏈政策",
@@ -29,16 +38,20 @@
       "pub_time": "2026-12-28 00:34",
       "link": "https://news.google.com/rss/articles/CBMixwFBVV95cUxPYW9lcVlMb00zcjh0MXlRTDZUUG03NExQZG54bzRidC15T2FxSVZ1MUNTVmdZa3dEUnRyRkZtMDRxMEQ4YWFrWWlWQW9jNDVRaGU1TG9VZHoxX2EzZGM0NmI1Z3RhYlYwbjNIWGhfeHpuVElSNVBuc0xvTGZYbFJCaVBXcWdzZFJySzdaTk1PcEpGUFNhZGRURTlXa1lxTXc2eDJfVWdCZnEyVm8wc3MxNloxbjc3Qm8tX0FnZFdKVmV1cWpUX0dB?oc=5",
       "impact": "引發全球資金避險與台股外資短線波動"
-    },
-    {
-      "event_class": "實際事件",
-      "category": "能源／航運供應衝擊",
-      "title": "Sailors killed and oil spills mount as Iran war engulfs Hormuz",
-      "source": "Al Jazeera",
-      "pub_time": "2026-12-27 23:32",
-      "link": "https://news.google.com/rss/articles/CBMitAFBVV95cUxQa2VaODFOR3VfNnl0SUtJRTRGRjNZakVwUEIwRGxyWm91MEtwT2dHNklqcnd2aFVBdFRBLXFGTmFnSXNGa2dEdGtGaFBLZEN4aU5wOXFmZVBZOXBBczlSTUwzRjdIc3hLRi1lNE5yd0M4RG1Ld1g3MHQ3X0xYcWNTLTRJeExuU0UxbndYckhhRFkwQXNaWldtY3F3alNIS2NuMGdwYTJsQzI4V3FVUzIxOFNGSVXSAboBQVVfeXFMUDNGdDBmWXJFZGdwNlp4S3ctQWJsNmdPdmt1N0kzemtlUldGRmN5eno3cmE3TTQ1b093S21wdVBsTlkwMHh4UTVQa1BDMGE3bENaR2tPUjhhZkJmck5LLWQxd25nVDg5ay1lLUlJLTUxV3BwWnl5RVBBcFowb1pQSkJPNldBVE41WjZhbFZfMkJWUGFEaWdEakxuM3JnaEhuQWYyNE9WNi1MckxQVVZJMUhOQ0RSbVlPSDhB?oc=5",
-      "impact": "推升通膨預期並衝擊能源進口國企業毛利"
     }
   ],
-  "excluded": []
+  "excluded": [
+    {
+      "title": "台股上演倒V！台積電領逾1200家跳水 指數跌逾800點",
+      "reason": "非官方政策預告（僅媒體報導）"
+    },
+    {
+      "title": "台股早盤跌632.44點 台積電跌25元",
+      "reason": "非官方政策預告（僅媒體報導）"
+    },
+    {
+      "title": "2026封關倒數！台股早盤於3萬8千點附近震盪 台積電最高漲至2130元 | 太報",
+      "reason": "非官方政策預告（僅媒體報導）"
+    }
+  ]
 }
