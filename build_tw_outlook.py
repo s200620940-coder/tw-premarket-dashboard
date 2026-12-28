@@ -19,7 +19,6 @@ import concurrent.futures
 import email.utils
 import glob
 import html
-import importlib.util
 import json
 import math
 import os
@@ -37,7 +36,7 @@ from datetime import date, datetime, timedelta, timezone
 
 def ensure_packages() -> None:
     required = ["pandas", "yfinance", "requests"]
-    missing = [p for p in required if importlib.util.find_spec(p) is None]
+    missing = [p for p in required if __import__("importlib").util.find_spec(p) is None]
     if missing:
         subprocess.check_call([sys.executable, "-m", "pip", "install", "--user", *missing])
 
@@ -54,7 +53,7 @@ HISTORY_DIR = os.path.join(BASE_DIR, "history")
 OUTPUT_HTML = os.path.join(BASE_DIR, "tw_premarket_dashboard.html")
 EVENTS_JSON = os.path.join(BASE_DIR, "events_calendar.json")
 TW_TZ = timezone(timedelta(hours=8))
-MODEL_VERSION = "V2.4"
+MODEL_VERSION = "V2.4.1"
 PARAM_VERSION = "V2.4-20261221"
 FORWARD_START_DATE = "2026-12-22"
 
@@ -978,7 +977,7 @@ def calc_segment_stats(recs: list) -> dict:
     }
 
 
-def manage_history_lock_and_backfill(now_tw: datetime, tw_model: dict, market_data: dict, taifex_oi: dict, txf_night: dict, twse_inst: dict, news_data: dict, audit_log: dict, is_test_run: bool = False) -> tuple:
+def manage_history_lock_and_backfill(now_tw: datetime, tw_model: dict, tech_model: dict, market_data: dict, taifex_oi: dict, txf_night: dict, twse_inst: dict, news_data: dict, audit_log: dict, is_test_run: bool = False) -> tuple:
     os.makedirs(HISTORY_DIR, exist_ok=True)
     today_str = now_tw.date().isoformat()
     lh, lm = map(int, CFG.get("premarket_lock_time", "08:30").split(":"))
@@ -1031,6 +1030,10 @@ def manage_history_lock_and_backfill(now_tw: datetime, tw_model: dict, market_da
         "open_hit": "⏳ 待結算",
         "close_hit": "⏳ 待結算",
         "hit": "⏳ 待結算",
+        "tech_direction": tech_model["conclusion"],
+        "tech_score": tech_model["total_score"],
+        "qqq_actual_close_pct": None,
+        "tech_close_hit": "⏳ 待結算",
         "raw_inputs": raw_inputs,
     }
 
@@ -1048,6 +1051,8 @@ def manage_history_lock_and_backfill(now_tw: datetime, tw_model: dict, market_da
 
     twii_ohlc = market_data["^TWII"]["ohlc_map"]
     sorted_dates = sorted(twii_ohlc.keys())
+    qqq_ohlc = market_data["QQQ"]["ohlc_map"]
+    qqq_dates = sorted(qqq_ohlc.keys())
     records = []
     for fp in sorted(glob.glob(os.path.join(HISTORY_DIR, "20*.json")))[-90:]:
         try:
@@ -1057,6 +1062,7 @@ def manage_history_lock_and_backfill(now_tw: datetime, tw_model: dict, market_da
         if "source" not in rec:
             rec["source"] = "backfill" if rec.get("backfilled") else "live"
         d = rec.get("date")
+        modified = False
         if d in twii_ohlc and rec.get("actual_close_pct") is None:
             idx = sorted_dates.index(d)
             if idx > 0:
@@ -1074,12 +1080,36 @@ def manage_history_lock_and_backfill(now_tw: datetime, tw_model: dict, market_da
                         rec["open_hit"] = ("✅ 命中" if ag > 0 else "❌ 失準") if (rec["direction"] == "偏多" and ag is not None) else (("✅ 命中" if ag < 0 else "❌ 失準") if (rec["direction"] == "偏空" and ag is not None) else "➖ 觀望")
                     rec["close_hit"] = ("✅ 命中" if ac > 0 else "❌ 失準") if rec["direction"] == "偏多" else (("✅ 命中" if ac < 0 else "❌ 失準") if rec["direction"] == "偏空" else "➖ 觀望")
                     rec["hit"] = rec["close_hit"]
-                    json.dump(rec, open(fp, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+                    modified = True
+
+        # V2.4.1：自動回補美股科技當日（對應美股交易日 d）QQQ 實際收盤漲跌 % 與命中標記
+        if rec.get("tech_direction") and rec.get("qqq_actual_close_pct") is None and d in qqq_ohlc:
+            qidx = qqq_dates.index(d)
+            if qidx > 0:
+                q_prev = qqq_ohlc[qqq_dates[qidx - 1]]["close"]
+                q_cur = qqq_ohlc[d]["close"]
+                if q_prev and q_cur:
+                    q_chg = round(((q_cur / q_prev) - 1.0) * 100.0, 2)
+                    rec["qqq_actual_close_pct"] = q_chg
+                    td = rec["tech_direction"]
+                    rec["tech_close_hit"] = ("✅ 命中" if q_chg > 0 else "❌ 失準") if td == "偏多" else (("✅ 命中" if q_chg < 0 else "❌ 失準") if td == "偏空" else "➖ 觀望")
+                    modified = True
+
+        if modified:
+            json.dump(rec, open(fp, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
         records.append(rec)
 
     bf_recs = [r for r in records if r.get("source") == "backfill"]
     live_recs = [r for r in records if r.get("source") == "live"]
-    stats = {"backfill": calc_segment_stats(bf_recs), "live": calc_segment_stats(live_recs)}
+    tech_live = [r for r in live_recs if r.get("tech_direction")]
+    t_valid = [r for r in tech_live if r.get("tech_close_hit") in ("✅ 命中", "❌ 失準")]
+    t_hits = sum(1 for r in t_valid if r.get("tech_close_hit") == "✅ 命中")
+    tech_stats = {
+        "total": len(tech_live),
+        "settled": sum(1 for r in tech_live if r.get("qqq_actual_close_pct") is not None),
+        "rate": f"{t_hits/len(t_valid)*100:.1f}% ({t_hits}/{len(t_valid)})" if t_valid else "待累積 (0)",
+    }
+    stats = {"backfill": calc_segment_stats(bf_recs), "live": calc_segment_stats(live_recs), "tech_live": tech_stats}
     return is_premarket, mode_label, locked_today, records, stats
 
 
@@ -1225,7 +1255,15 @@ def render_html(
             f"<td class='mono'>{ac}</td><td>{html.escape(oh)}</td><td>{html.escape(ch)}</td></tr>"
         )
 
-    bf, lv = hist_stats["backfill"], hist_stats["live"]
+    bf, lv, tl = hist_stats["backfill"], hist_stats["live"], hist_stats.get("tech_live", {"total": 0, "settled": 0, "rate": "待累積 (0)"})
+    tech_hist_rows = []
+    for r in reversed([x for x in history_records if x.get("tech_direction")][-30:]):
+        qc = f"{r['qqq_actual_close_pct']:+.2f}%" if r.get("qqq_actual_close_pct") is not None else "⏳"
+        tech_hist_rows.append(
+            f"<tr><td class='mono'>{r['date']}</td><td><strong>{html.escape(r['tech_direction'])}</strong></td>"
+            f"<td class='mono'>{r.get('tech_score','-')}</td><td class='mono'>{qc}</td><td>{html.escape(r.get('tech_close_hit','⏳ 待結算'))}</td></tr>"
+        )
+    tech_hist_html = "".join(tech_hist_rows) if tech_hist_rows else "<tr><td colspan='5' style='color:#94a3b8'>自 V2.4.1 起開始逐日累積美股科技前向紀錄</td></tr>"
     health_warns = []
     if not txf_night["available"]:
         health_warns.append(f"台指期夜盤缺資料（{txf_night.get('error_reason')}）")
@@ -1455,6 +1493,15 @@ def render_html(
       <div class="news-column"><div class="metric-name">中文美股科技焦點（{len(news_data['tech_zh'])} 則）</div>{news_html(news_data['tech_zh'], 'tech')}</div>
       <div class="news-column"><div class="metric-name">英文美股科技焦點（{len(news_data['tech_en'])} 則）</div>{news_html(news_data['tech_en'], 'tech')}</div>
     </div>
+    <details class="history-panel" open>
+      <summary>🇺🇸 美股科技前向驗證紀錄表（累積 {tl['total']} 天｜已結算 {tl['settled']} 天｜QQQ 方向命中率：{tl['rate']}）</summary>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>日期</th><th>美股科技結論</th><th>分數</th><th>當日 QQQ 實際收盤</th><th>命中標記</th></tr></thead>
+          <tbody>{tech_hist_html}</tbody>
+        </table>
+      </div>
+    </details>
   </main>
 
   <details class="history-panel" open>
@@ -1556,7 +1603,7 @@ def main() -> None:
             tw_model["confidence"], tw_model["conf_key"] = "低", "low"
     tech_model = compute_us_tech_model(market_data, news_data["tech_zh"], news_data["tech_en"])
     is_premarket, mode_label, locked_today, history_records, hist_stats = manage_history_lock_and_backfill(
-        now_tw, tw_model, market_data, taifex_oi, txf_night, twse_inst, news_data, audit_log, is_test_run=args.test_run
+        now_tw, tw_model, tech_model, market_data, taifex_oi, txf_night, twse_inst, news_data, audit_log, is_test_run=args.test_run
     )
 
     html_content = render_html(
@@ -1566,7 +1613,15 @@ def main() -> None:
     with open(OUTPUT_HTML, "w", encoding="utf-8") as f:
         f.write(html_content)
 
-    bf, lv = hist_stats["backfill"], hist_stats["live"]
+    bf, lv, tl = hist_stats["backfill"], hist_stats["live"], hist_stats.get("tech_live", {"total": 0, "settled": 0, "rate": "待累積 (0)"})
+    tech_hist_rows = []
+    for r in reversed([x for x in history_records if x.get("tech_direction")][-30:]):
+        qc = f"{r['qqq_actual_close_pct']:+.2f}%" if r.get("qqq_actual_close_pct") is not None else "⏳"
+        tech_hist_rows.append(
+            f"<tr><td class='mono'>{r['date']}</td><td><strong>{html.escape(r['tech_direction'])}</strong></td>"
+            f"<td class='mono'>{r.get('tech_score','-')}</td><td class='mono'>{qc}</td><td>{html.escape(r.get('tech_close_hit','⏳ 待結算'))}</td></tr>"
+        )
+    tech_hist_html = "".join(tech_hist_rows) if tech_hist_rows else "<tr><td colspan='5' style='color:#94a3b8'>自 V2.4.1 起開始逐日累積美股科技前向紀錄</td></tr>"
     print(f"夜盤狀態：{'OK ' + txf_night['symbol'] + ' ' + str(txf_night['close']) + ' (前結算 ' + str(txf_night.get('ref_price')) + ', ' + str(txf_night.get('full_timestamp')) + ')' if txf_night['available'] else '缺資料 (N/A) - ' + str(txf_night.get('error_reason'))}")
     print(f"正式結論：{tw_model['conclusion']}（{tw_model['total_score']} 分，信心度：{tw_model['confidence']}）｜開盤預期：{tw_model['open_expectation']}")
     print(f"重大事件旗標：{len(major_events)} 則｜新聞濾除計數：{audit_log['counts']}")
