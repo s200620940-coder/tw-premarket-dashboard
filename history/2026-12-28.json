@@ -1,0 +1,219 @@
+{
+  "date": "2026-12-28",
+  "source": "live",
+  "model_version": "V2.4",
+  "param_version": "V2.4-20261221",
+  "generated_at": "2026-12-28 09:32:16",
+  "data_cutoff": "2026-12-28 09:32 (Asia/Taipei)",
+  "updated_at": "2026-12-28 09:32:16",
+  "locked_premarket": false,
+  "direction": "觀望／訊號分歧",
+  "score": 45,
+  "confidence": "低",
+  "expected_gap": "-1.13% ~ +0.53%",
+  "expected_gap_mid": -0.3,
+  "gap_half_width": 0.83,
+  "in_gap_range": true,
+  "sub_scores": {
+    "overnight": 48.2,
+    "chips": 64.6,
+    "technical": 13.0,
+    "news": 47.8
+  },
+  "baseline_dir": "偏空",
+  "baseline_open_hit": "⏳ 待結算",
+  "txf_night_status": "OK",
+  "geo_bear_count": 6,
+  "foreign_oi_net": -99484,
+  "actual_gap_pct": -0.2,
+  "actual_close_pct": -0.4,
+  "open_hit": "➖ 觀望",
+  "close_hit": "➖ 觀望",
+  "hit": "➖ 觀望",
+  "raw_inputs": {
+    "market_quotes": {
+      "0050.TW": {
+        "date": "2026-12-28",
+        "close": 88.80000305175781,
+        "pct_change": -0.5042
+      },
+      "2330.TW": {
+        "date": "2026-12-28",
+        "close": 2115.0,
+        "pct_change": -0.2358
+      },
+      "AAPL": {
+        "date": "2026-12-24",
+        "close": 345.6700134277344,
+        "pct_change": 0.9462
+      },
+      "AMZN": {
+        "date": "2026-12-24",
+        "close": 274.2099914550781,
+        "pct_change": 0.355
+      },
+      "AVGO": {
+        "date": "2026-12-24",
+        "close": 398.3800048828125,
+        "pct_change": -0.3178
+      },
+      "DX-Y.NYB": {
+        "date": "2026-12-27",
+        "close": 106.14600372314453,
+        "pct_change": 0.0811
+      },
+      "ES=F": {
+        "date": "2026-12-27",
+        "close": 7471.0,
+        "pct_change": -0.3102
+      },
+      "GOOGL": {
+        "date": "2026-12-24",
+        "close": 292.9100036621094,
+        "pct_change": 1.2059
+      },
+      "META": {
+        "date": "2026-12-24",
+        "close": 736.8900146484375,
+        "pct_change": 0.9134
+      },
+      "MSFT": {
+        "date": "2026-12-24",
+        "close": 466.6300048828125,
+        "pct_change": 1.395
+      },
+      "NQ=F": {
+        "date": "2026-12-27",
+        "close": 28088.5,
+        "pct_change": -0.6508
+      },
+      "NVDA": {
+        "date": "2026-12-24",
+        "close": 141.8300018310547,
+        "pct_change": 0.7244
+      },
+      "QQQ": {
+        "date": "2026-12-24",
+        "close": 680.8400268554688,
+        "pct_change": 0.5286
+      },
+      "TSLA": {
+        "date": "2026-12-24",
+        "close": 393.5199890136719,
+        "pct_change": -0.1269
+      },
+      "TSM": {
+        "date": "2026-12-24",
+        "close": 348.1099853515625,
+        "pct_change": -0.4974
+      },
+      "TWD=X": {
+        "date": "2026-12-28",
+        "close": 33.0620002746582,
+        "pct_change": 0.0251
+      },
+      "^GSPC": {
+        "date": "2026-12-24",
+        "close": 7430.93017578125,
+        "pct_change": 0.7114
+      },
+      "^IXIC": {
+        "date": "2026-12-24",
+        "close": 25187.150390625,
+        "pct_change": 0.632
+      },
+      "^SOX": {
+        "date": "2026-12-24",
+        "close": 9743.25,
+        "pct_change": -0.8953
+      },
+      "^TNX": {
+        "date": "2026-12-24",
+        "close": 5.0279998779296875,
+        "pct_change": 0.0
+      },
+      "^TWII": {
+        "date": "2026-12-28",
+        "close": 37888.390625,
+        "pct_change": -0.3986
+      },
+      "^VIX": {
+        "date": "2026-12-24",
+        "close": 14.819999694824219,
+        "pct_change": -5.4847
+      }
+    },
+    "twse_institutional": {
+      "available": true,
+      "date": "2026-12-24",
+      "foreign_bn": 253.0,
+      "trust_bn": -49.9,
+      "dealer_bn": 20.69,
+      "total_bn": 223.79
+    },
+    "taifex_foreign_oi": {
+      "available": true,
+      "date": "2026-12-24",
+      "foreign_oi_net": -99484,
+      "foreign_day_chg": -1467
+    },
+    "taifex_txf_night": {
+      "available": true,
+      "symbol": "TXFA7-M",
+      "session": "台指期夜盤（臺指期017）",
+      "close": 37988.0,
+      "ref_price": 38287.0,
+      "change": -299.0,
+      "pct_change": -0.78,
+      "market_date": "20261224",
+      "market_time": "04:59:53",
+      "full_timestamp": "2026-12-25 04:59:53",
+      "source": "TAIFEX mis.taifex.com.tw getQuoteList (MarketType=1)",
+      "fetched_at": "2026-12-28 09:32:16",
+      "error_reason": null
+    },
+    "major_events": [
+      {
+        "event_class": "實際事件",
+        "category": "台灣半導體供應鏈政策",
+        "title": "【即時新聞】川普警告晶片法案恐引發台海危機！台積電(TSM)與半導體股面臨風險-川爺講美股",
+        "source": "CMoney投資網誌",
+        "pub_time": "2026-12-28 06:22",
+        "link": "https://news.google.com/rss/articles/CBMigwFBVV95cUxQbGxfRUxvX0Npa2c0dHhjN0V0dXYxNjRmczBtMThYaGpjZnJSand4Wk1xeEc1MC1Gd243R3NNSmdQM2o5UFRLNEwteUVHdzVLdVNKc2ktejJ3M2o1dlNlTXFPTkpldTZ5a0VBZnBwMVNyMmIwd2Y0RS0wd3lSdDUtSnlLbw?oc=5",
+        "impact": "直接牽動台股最大權值股與電子族群開盤定價"
+      },
+      {
+        "event_class": "實際事件",
+        "category": "重大地緣衝突",
+        "title": "Ukraine war latest: For first time, Ukraine strikes Russian plant with exclusively Ukrainian missiles",
+        "source": "The Kyiv Independent",
+        "pub_time": "2026-12-28 00:34",
+        "link": "https://news.google.com/rss/articles/CBMixwFBVV95cUxPYW9lcVlMb00zcjh0MXlRTDZUUG03NExQZG54bzRidC15T2FxSVZ1MUNTVmdZa3dEUnRyRkZtMDRxMEQ4YWFrWWlWQW9jNDVRaGU1TG9VZHoxX2EzZGM0NmI1Z3RhYlYwbjNIWGhfeHpuVElSNVBuc0xvTGZYbFJCaVBXcWdzZFJySzdaTk1PcEpGUFNhZGRURTlXa1lxTXc2eDJfVWdCZnEyVm8wc3MxNloxbjc3Qm8tX0FnZFdKVmV1cWpUX0dB?oc=5",
+        "impact": "引發全球資金避險與台股外資短線波動"
+      },
+      {
+        "event_class": "實際事件",
+        "category": "能源／航運供應衝擊",
+        "title": "Sailors killed and oil spills mount as Iran war engulfs Hormuz",
+        "source": "Al Jazeera",
+        "pub_time": "2026-12-27 23:32",
+        "link": "https://news.google.com/rss/articles/CBMitAFBVV95cUxQa2VaODFOR3VfNnl0SUtJRTRGRjNZakVwUEIwRGxyWm91MEtwT2dHNklqcnd2aFVBdFRBLXFGTmFnSXNGa2dEdGtGaFBLZEN4aU5wOXFmZVBZOXBBczlSTUwzRjdIc3hLRi1lNE5yd0M4RG1Ld1g3MHQ3X0xYcWNTLTRJeExuU0UxbndYckhhRFkwQXNaWldtY3F3alNIS2NuMGdwYTJsQzI4V3FVUzIxOFNGSVXSAboBQVVfeXFMUDNGdDBmWXJFZGdwNlp4S3ctQWJsNmdPdmt1N0kzemtlUldGRmN5eno3cmE3TTQ1b093S21wdVBsTlkwMHh4UTVQa1BDMGE3bENaR2tPUjhhZkJmck5LLWQxd25nVDg5ay1lLUlJLTUxV3BwWnl5RVBBcFowb1pQSkJPNldBVE41WjZhbFZfMkJWUGFEaWdEakxuM3JnaEhuQWYyNE9WNi1MckxQVVZJMUhOQ0RSbVlPSDhB?oc=5",
+        "impact": "推升通膨預期並衝擊能源進口國企業毛利"
+      }
+    ],
+    "news_audit_counts": {
+      "expired_time_window": 200,
+      "spam_filtered": 14,
+      "duplicate_exact": 21,
+      "dedup_merged": 0,
+      "geo_whitelist_filtered": 155,
+      "crypto_or_excluded": 0,
+      "political_opinion": 0,
+      "non_official_policy": 0
+    },
+    "rollover_flags": {
+      "ES=F": "⚠️ 疑似換約價差（期貨 -0.31% vs 現貨 +0.71%，改採現貨計分）",
+      "NQ=F": "⚠️ 疑似換約價差（期貨 -0.65% vs 現貨 +0.63%，改採現貨計分）"
+    }
+  }
+}

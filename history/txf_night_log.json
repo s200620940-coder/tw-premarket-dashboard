@@ -1,13 +1,15 @@
 {
-  "available": false,
-  "symbol": "N/A",
-  "session": "台指期夜盤",
-  "close": null,
-  "change": 0.0,
-  "pct_change": 0.0,
-  "market_date": null,
-  "market_time": null,
+  "available": true,
+  "symbol": "TXFA7-M",
+  "session": "台指期夜盤（臺指期017）",
+  "close": 37988.0,
+  "ref_price": 38287.0,
+  "change": -299.0,
+  "pct_change": -0.78,
+  "market_date": "20261224",
+  "market_time": "04:59:53",
+  "full_timestamp": "2026-12-25 04:59:53",
   "source": "TAIFEX mis.taifex.com.tw getQuoteList (MarketType=1)",
-  "fetched_at": "2026-12-27 09:57:39",
-  "error_reason": "連線或解析錯誤：403 Client Error: Forbidden for url: https://mis.taifex.com.tw/futures/api/getQuoteList"
+  "fetched_at": "2026-12-28 09:32:16",
+  "error_reason": null
 }

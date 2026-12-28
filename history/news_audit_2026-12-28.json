@@ -1,0 +1,44 @@
+{
+  "date": "2026-12-28",
+  "generated_at": "2026-12-28 09:32:16",
+  "counts": {
+    "expired_time_window": 200,
+    "spam_filtered": 14,
+    "duplicate_exact": 21,
+    "dedup_merged": 0,
+    "geo_whitelist_filtered": 155,
+    "crypto_or_excluded": 0,
+    "political_opinion": 0,
+    "non_official_policy": 0
+  },
+  "flagged": [
+    {
+      "event_class": "實際事件",
+      "category": "台灣半導體供應鏈政策",
+      "title": "【即時新聞】川普警告晶片法案恐引發台海危機！台積電(TSM)與半導體股面臨風險-川爺講美股",
+      "source": "CMoney投資網誌",
+      "pub_time": "2026-12-28 06:22",
+      "link": "https://news.google.com/rss/articles/CBMigwFBVV95cUxQbGxfRUxvX0Npa2c0dHhjN0V0dXYxNjRmczBtMThYaGpjZnJSand4Wk1xeEc1MC1Gd243R3NNSmdQM2o5UFRLNEwteUVHdzVLdVNKc2ktejJ3M2o1dlNlTXFPTkpldTZ5a0VBZnBwMVNyMmIwd2Y0RS0wd3lSdDUtSnlLbw?oc=5",
+      "impact": "直接牽動台股最大權值股與電子族群開盤定價"
+    },
+    {
+      "event_class": "實際事件",
+      "category": "重大地緣衝突",
+      "title": "Ukraine war latest: For first time, Ukraine strikes Russian plant with exclusively Ukrainian missiles",
+      "source": "The Kyiv Independent",
+      "pub_time": "2026-12-28 00:34",
+      "link": "https://news.google.com/rss/articles/CBMixwFBVV95cUxPYW9lcVlMb00zcjh0MXlRTDZUUG03NExQZG54bzRidC15T2FxSVZ1MUNTVmdZa3dEUnRyRkZtMDRxMEQ4YWFrWWlWQW9jNDVRaGU1TG9VZHoxX2EzZGM0NmI1Z3RhYlYwbjNIWGhfeHpuVElSNVBuc0xvTGZYbFJCaVBXcWdzZFJySzdaTk1PcEpGUFNhZGRURTlXa1lxTXc2eDJfVWdCZnEyVm8wc3MxNloxbjc3Qm8tX0FnZFdKVmV1cWpUX0dB?oc=5",
+      "impact": "引發全球資金避險與台股外資短線波動"
+    },
+    {
+      "event_class": "實際事件",
+      "category": "能源／航運供應衝擊",
+      "title": "Sailors killed and oil spills mount as Iran war engulfs Hormuz",
+      "source": "Al Jazeera",
+      "pub_time": "2026-12-27 23:32",
+      "link": "https://news.google.com/rss/articles/CBMitAFBVV95cUxQa2VaODFOR3VfNnl0SUtJRTRGRjNZakVwUEIwRGxyWm91MEtwT2dHNklqcnd2aFVBdFRBLXFGTmFnSXNGa2dEdGtGaFBLZEN4aU5wOXFmZVBZOXBBczlSTUwzRjdIc3hLRi1lNE5yd0M4RG1Ld1g3MHQ3X0xYcWNTLTRJeExuU0UxbndYckhhRFkwQXNaWldtY3F3alNIS2NuMGdwYTJsQzI4V3FVUzIxOFNGSVXSAboBQVVfeXFMUDNGdDBmWXJFZGdwNlp4S3ctQWJsNmdPdmt1N0kzemtlUldGRmN5eno3cmE3TTQ1b093S21wdVBsTlkwMHh4UTVQa1BDMGE3bENaR2tPUjhhZkJmck5LLWQxd25nVDg5ay1lLUlJLTUxV3BwWnl5RVBBcFowb1pQSkJPNldBVE41WjZhbFZfMkJWUGFEaWdEakxuM3JnaEhuQWYyNE9WNi1MckxQVVZJMUhOQ0RSbVlPSDhB?oc=5",
+      "impact": "推升通膨預期並衝擊能源進口國企業毛利"
+    }
+  ],
+  "excluded": []
+}
