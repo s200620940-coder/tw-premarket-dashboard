@@ -284,6 +284,12 @@ def main():
     updated = now.strftime("%Y-%m-%d %H:%M")
     print(f"=== 持股低檔買點雷達 ({updated}) ===")
 
+    # 預先於主執行緒初始化 yfinance SQLite 快取，避免多執行緒同時建檔觸發 database is locked
+    try:
+        yf.Ticker("0050.TW").history(period="5d", interval="1d", auto_adjust=True)
+    except Exception:
+        pass
+
     with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
         rows = list(ex.map(analyze, HOLDINGS))
 
