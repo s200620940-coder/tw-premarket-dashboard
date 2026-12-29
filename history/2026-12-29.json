@@ -1,0 +1,31 @@
+{
+  "date": "2026-12-29",
+  "source": "backfill",
+  "model_version": "V2.4.1",
+  "param_version": "V2.4-20261221",
+  "generated_at": "2026-12-30 03:47:01",
+  "data_cutoff": "2026-12-28 23:59 (美股收盤)",
+  "updated_at": "2026-12-29 08:00:00 (backfill)",
+  "locked_premarket": false,
+  "backfilled": true,
+  "direction": "觀望／訊號分歧",
+  "score": 44,
+  "confidence": "中",
+  "expected_gap": "-0.82% ~ +0.84%",
+  "expected_gap_mid": 0.01,
+  "gap_half_width": 0.83,
+  "in_gap_range": false,
+  "sub_scores": {
+    "overnight": 50.7,
+    "chips": 59.4,
+    "technical": 13.0,
+    "news": null
+  },
+  "actual_gap_pct": 3.57,
+  "actual_close_pct": 2.39,
+  "open_hit": "➖ 觀望",
+  "close_hit": "➖ 觀望",
+  "hit": "➖ 觀望",
+  "foreign_bn": 17.06,
+  "trust_bn": 23.44
+}
