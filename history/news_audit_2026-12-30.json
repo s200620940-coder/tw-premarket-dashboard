@@ -1,17 +1,26 @@
 {
   "date": "2026-12-30",
-  "generated_at": "2026-12-30 03:58:02",
+  "generated_at": "2026-12-30 04:40:47",
   "counts": {
-    "expired_time_window": 171,
+    "expired_time_window": 173,
     "spam_filtered": 12,
-    "duplicate_exact": 18,
+    "duplicate_exact": 19,
     "dedup_merged": 0,
-    "geo_whitelist_filtered": 153,
+    "geo_whitelist_filtered": 151,
     "crypto_or_excluded": 0,
     "political_opinion": 0,
     "non_official_policy": 8
   },
   "flagged": [
+    {
+      "event_class": "實際事件",
+      "category": "能源／航運供應衝擊",
+      "title": "Oil Prices Rise as Fresh Tanker Attacks Rock the Strait of Hormuz",
+      "source": "Crude Oil Prices Today | OilPrice.com",
+      "pub_time": "2026-12-29 14:30",
+      "link": "https://news.google.com/rss/articles/CBMivgFBVV95cUxPM19iT2Q5akVsd0JTaHZYYVB4dEFSejJiQnNUcEdPZE9mMlBra1lIWlVsOTR6T3NCNHhsUzJESklFVEkyX2hJaU9MajFRM3BiVDVQYWJLMV9LeEtHSW1XQUk0X0M2RWM1NFNoeFRiaEp0cWxyUzI5RGZ1LWNYY2phSUxhSWt6SnpKT00tNE9YUFBlN0Q2QWFWbGxobXNrVjR6T2FpSHZYcHNjS2x6V05DQnMzVVA2QTA1T1ROc1l30gHDAUFVX3lxTFA1WUhkZ1k5b0g4WjlhVGgxX2hqYi1iMEJKc0RvcWxqRDEybmtxb3RjaGVHN3ByaGIxSU9sQTBXWDI2UXFITXBFZy1FSDVkR2FMbUpULURaanFzZGc4Y2tqRUFrcHVTc1RHOExJOGNWR0FTVFBNSzhJREhDeVFjNV9NcjJqNENfNHBjR1pLYmd0Nk1KbERqLTFYSmZ1b1RmWVJNaTBsNDFyc1BHY09aa1dYaHNha2lyVjNob2lyUzJYN2RDZw?oc=5",
+      "impact": "推升通膨預期並衝擊能源進口國企業毛利"
+    },
     {
       "event_class": "實際事件",
       "category": "重大地緣衝突",
