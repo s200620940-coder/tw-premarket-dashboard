@@ -27,6 +27,7 @@ import re
 import statistics
 import subprocess
 import sys
+import time
 import urllib.parse
 import urllib.request
 import webbrowser
@@ -267,11 +268,21 @@ def compute_rsi_14(close_series: pd.Series) -> pd.Series:
 
 
 def fetch_symbol_history(symbol: str, calc_indicators: bool = False) -> dict:
-    tk = yf.Ticker(symbol)
-    period = "6mo" if calc_indicators else "2mo"
-    df = tk.history(period=period, interval="1d", auto_adjust=False)
-    if df is None or df.empty:
-        raise RuntimeError(f"無法從 yfinance 取得 {symbol} 日線資料")
+    last_err = None
+    for attempt in range(3):
+        try:
+            tk = yf.Ticker(symbol)
+            period = "6mo" if calc_indicators else "2mo"
+            df = tk.history(period=period, interval="1d", auto_adjust=False)
+            if df is None or df.empty:
+                raise RuntimeError(f"無法從 yfinance 取得 {symbol} 日線資料")
+            break
+        except Exception as exc:
+            last_err = exc
+            if attempt < 2:
+                time.sleep(0.6 * (attempt + 1))
+            else:
+                raise last_err
 
     df = df[["Open", "Close"]].dropna(subset=["Close"]).copy()
     df["DateStr"] = [str(idx)[:10] for idx in df.index]
@@ -1607,6 +1618,12 @@ def main() -> None:
 
     indicator_symbols = {"^TWII", "2330.TW", "0050.TW", "QQQ", "^SOX", "TSM", "NVDA", "AVGO", "AAPL", "MSFT", "GOOGL", "AMZN", "META", "TSLA"}
     all_symbols = sorted(indicator_symbols | {s["symbol"] for s in US_MACRO_SPECS} | {s["symbol"] for s in TECH_MACRO_SPECS})
+
+    # 預先於主執行緒初始化 yfinance SQLite 快取，避免多執行緒同時建檔觸發 database is locked
+    try:
+        yf.Ticker("^TWII").history(period="5d", interval="1d", auto_adjust=False)
+    except Exception:
+        pass
 
     market_data = {}
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
