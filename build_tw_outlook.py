@@ -346,17 +346,28 @@ def fetch_twse_institutional() -> dict:
             return {"available": False}
         dt_raw = str(j.get("date", ""))
         dt_fmt = f"{dt_raw[:4]}-{dt_raw[4:6]}-{dt_raw[6:8]}" if len(dt_raw) == 8 else dt_raw
-        f_net, t_net, d_net = 0.0, 0.0, 0.0
+        f_buy, f_sell, f_net, t_buy, t_sell, t_net, d_net = 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
         for row in j["data"]:
             name = str(row[0])
-            v = float(str(row[3]).replace(",", "")) / 1e8
+            b_v = float(str(row[1]).replace(",", "")) / 1e8
+            s_v = float(str(row[2]).replace(",", "")) / 1e8
+            n_v = float(str(row[3]).replace(",", "")) / 1e8
             if "外資及陸資" in name:
-                f_net += v
+                f_buy += b_v
+                f_sell += s_v
+                f_net += n_v
             elif "投信" in name:
-                t_net += v
+                t_buy += b_v
+                t_sell += s_v
+                t_net += n_v
             elif "自營商" in name:
-                d_net += v
-        return {"available": True, "date": dt_fmt, "foreign_bn": round(f_net, 2), "trust_bn": round(t_net, 2), "dealer_bn": round(d_net, 2), "total_bn": round(f_net + t_net + d_net, 2)}
+                d_net += n_v
+        return {
+            "available": True, "date": dt_fmt,
+            "foreign_buy_bn": round(f_buy, 1), "foreign_sell_bn": round(f_sell, 1), "foreign_bn": round(f_net, 2),
+            "trust_buy_bn": round(t_buy, 1), "trust_sell_bn": round(t_sell, 1), "trust_bn": round(t_net, 2),
+            "dealer_bn": round(d_net, 2), "total_bn": round(f_net + t_net + d_net, 2),
+        }
     except Exception:
         return {"available": False}
 
@@ -1025,6 +1036,8 @@ def manage_history_lock_and_backfill(now_tw: datetime, tw_model: dict, tech_mode
         "baseline_open_hit": "⏳ 待結算",
         "txf_night_status": "OK" if txf_night["available"] else f"MISSING: {txf_night.get('error_reason')}",
         "geo_bear_count": tw_model["geo_bear_count"],
+        "foreign_bn": twse_inst["foreign_bn"] if twse_inst["available"] else None,
+        "trust_bn": twse_inst["trust_bn"] if twse_inst["available"] else None,
         "foreign_oi_net": taifex_oi["foreign_oi_net"] if taifex_oi["available"] else None,
         "actual_gap_pct": None,
         "actual_close_pct": None,
@@ -1043,7 +1056,11 @@ def manage_history_lock_and_backfill(now_tw: datetime, tw_model: dict, tech_mode
     with open(audit_path, "w", encoding="utf-8") as af:
         json.dump(audit_log, af, ensure_ascii=False, indent=2)
 
-    if is_test_run or existing is None or (is_premarket and not existing.get("locked_premarket")):
+    # V2.4.2：週六、週日（休市日）不寫入 history/ 交易快照，僅照常更新網頁新聞與雷達
+    is_weekend = now_tw.weekday() >= 5
+    if is_weekend and not is_test_run:
+        locked_today = snapshot
+    elif is_test_run or existing is None or (is_premarket and not existing.get("locked_premarket")):
         with open(today_file, "w", encoding="utf-8") as f:
             json.dump(snapshot, f, ensure_ascii=False, indent=2)
         locked_today = snapshot
@@ -1098,6 +1115,12 @@ def manage_history_lock_and_backfill(now_tw: datetime, tw_model: dict, tech_mode
 
         if modified:
             json.dump(rec, open(fp, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+
+        # V2.4.2：若該紀錄日期早於 ^TWII 最新有效交易日，且無實際開收盤資料，代表當天為台股休市日（國定假日或週末），不納入歷史表與統計
+        latest_mkt_date = sorted_dates[-1] if sorted_dates else ""
+        if d and latest_mkt_date and d <= latest_mkt_date and rec.get("actual_close_pct") is None and d not in twii_ohlc:
+            continue
+
         records.append(rec)
 
     bf_recs = [r for r in records if r.get("source") == "backfill"]
@@ -1226,7 +1249,11 @@ def render_html(
             )
         return "".join(rows)
 
-    spot_txt = f"外資 {twse_inst['foreign_bn']:+.1f} 億｜投信 {twse_inst['trust_bn']:+.1f} 億｜合計 {twse_inst['total_bn']:+.1f} 億" if twse_inst["available"] else "N/A"
+    spot_txt = (
+        f"外資 買{twse_inst.get('foreign_buy_bn',0):,.0f}/賣{twse_inst.get('foreign_sell_bn',0):,.0f}（{twse_inst['foreign_bn']:+.1f}億）<br>"
+        f"投信 買{twse_inst.get('trust_buy_bn',0):,.0f}/賣{twse_inst.get('trust_sell_bn',0):,.0f}（{twse_inst['trust_bn']:+.1f}億）｜合計 {twse_inst['total_bn']:+.1f}億"
+        if twse_inst["available"] else "N/A"
+    )
     oi_pct_s = f"（百分位 {tw_model['oi_pct_rank']:.0f}%）" if tw_model["oi_pct_rank"] is not None else ""
     oi_txt = f"外資淨口數 {taifex_oi['foreign_oi_net']:,} 口（單日 {taifex_oi['foreign_day_chg']:+,} 口）{oi_pct_s}" if taifex_oi["available"] else "N/A"
     if txf_night["available"]:
@@ -1249,9 +1276,15 @@ def render_html(
         src_tag = '<span class="merge-pill">[即時]</span>' if s_kind == "live" else ('<span class="pill c-med" style="padding:1px 5px;font-size:.68rem">[開發測試]</span>' if s_kind == "dev_test" else '<span class="date-chip">[回補]</span>')
         oh = r.get("open_hit", "⏳ 待結算")
         ch = r.get("close_hit", r.get("hit", "⏳ 待結算"))
+        inst_raw = (r.get("raw_inputs") or {}).get("twse_institutional") or {}
+        f_bn = r.get("foreign_bn") if r.get("foreign_bn") is not None else inst_raw.get("foreign_bn")
+        t_bn = r.get("trust_bn") if r.get("trust_bn") is not None else inst_raw.get("trust_bn")
+        f_s = f"{f_bn:+.1f}" if f_bn is not None else "-"
+        t_s = f"{t_bn:+.1f}" if t_bn is not None else "-"
         hist_rows.append(
             f"<tr><td class='mono'>{r['date']} {src_tag}</td><td><strong>{html.escape(r['direction'])}</strong></td>"
             f"<td class='mono'>{r['score']}</td><td>{html.escape(r['confidence'])}</td>"
+            f"<td class='mono'>{f_s}</td><td class='mono'>{t_s}</td>"
             f"<td class='mono'>{html.escape(r['expected_gap'])}</td><td class='mono'>{ag}</td>"
             f"<td class='mono'>{ac}</td><td>{html.escape(oh)}</td><td>{html.escape(ch)}</td></tr>"
         )
@@ -1443,7 +1476,7 @@ def render_html(
       <div class="bridge-grid">
         <div class="bridge-card">
           <div class="metric-name">TWSE 三大法人現貨買賣超</div><div class="metric-symbol">資料日：{twse_inst.get('date', 'N/A')}</div>
-          <div style="font-weight:700;color:#e0f2fe" class="mono">{html.escape(spot_txt)}</div>
+          <div style="font-weight:700;color:#e0f2fe;font-size:.86rem" class="mono">{spot_txt}</div>
         </div>
         <div class="bridge-card">
           <div class="metric-name">TAIFEX 外資台指期未平倉</div><div class="metric-symbol">資料日：{taifex_oi.get('date', 'N/A')}</div>
@@ -1515,7 +1548,7 @@ def render_html(
     </div>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>日期 / 來源</th><th>盤前方向</th><th>分數</th><th>信心度</th><th>預期跳空</th><th>實際開盤</th><th>實際收盤</th><th>開盤命中</th><th>收盤命中</th></tr></thead>
+        <thead><tr><th>日期 / 來源</th><th>盤前方向</th><th>分數</th><th>信心度</th><th>前日外資(億)</th><th>前日投信(億)</th><th>預期跳空</th><th>實際開盤</th><th>實際收盤</th><th>開盤命中</th><th>收盤命中</th></tr></thead>
         <tbody>{''.join(hist_rows)}</tbody>
       </table>
     </div>
