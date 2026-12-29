@@ -35,8 +35,9 @@ from datetime import date, datetime, timedelta, timezone
 
 
 def ensure_packages() -> None:
+    import importlib.util
     required = ["pandas", "yfinance", "requests"]
-    missing = [p for p in required if __import__("importlib").util.find_spec(p) is None]
+    missing = [p for p in required if importlib.util.find_spec(p) is None]
     if missing:
         subprocess.check_call([sys.executable, "-m", "pip", "install", "--user", *missing])
 
@@ -1613,15 +1614,7 @@ def main() -> None:
     with open(OUTPUT_HTML, "w", encoding="utf-8") as f:
         f.write(html_content)
 
-    bf, lv, tl = hist_stats["backfill"], hist_stats["live"], hist_stats.get("tech_live", {"total": 0, "settled": 0, "rate": "待累積 (0)"})
-    tech_hist_rows = []
-    for r in reversed([x for x in history_records if x.get("tech_direction")][-30:]):
-        qc = f"{r['qqq_actual_close_pct']:+.2f}%" if r.get("qqq_actual_close_pct") is not None else "⏳"
-        tech_hist_rows.append(
-            f"<tr><td class='mono'>{r['date']}</td><td><strong>{html.escape(r['tech_direction'])}</strong></td>"
-            f"<td class='mono'>{r.get('tech_score','-')}</td><td class='mono'>{qc}</td><td>{html.escape(r.get('tech_close_hit','⏳ 待結算'))}</td></tr>"
-        )
-    tech_hist_html = "".join(tech_hist_rows) if tech_hist_rows else "<tr><td colspan='5' style='color:#94a3b8'>自 V2.4.1 起開始逐日累積美股科技前向紀錄</td></tr>"
+    bf, lv = hist_stats["backfill"], hist_stats["live"]
     print(f"夜盤狀態：{'OK ' + txf_night['symbol'] + ' ' + str(txf_night['close']) + ' (前結算 ' + str(txf_night.get('ref_price')) + ', ' + str(txf_night.get('full_timestamp')) + ')' if txf_night['available'] else '缺資料 (N/A) - ' + str(txf_night.get('error_reason'))}")
     print(f"正式結論：{tw_model['conclusion']}（{tw_model['total_score']} 分，信心度：{tw_model['confidence']}）｜開盤預期：{tw_model['open_expectation']}")
     print(f"重大事件旗標：{len(major_events)} 則｜新聞濾除計數：{audit_log['counts']}")
