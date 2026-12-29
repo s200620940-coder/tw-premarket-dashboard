@@ -1,26 +1,17 @@
 {
   "date": "2026-12-30",
-  "generated_at": "2026-12-30 03:39:05",
+  "generated_at": "2026-12-30 03:58:02",
   "counts": {
-    "expired_time_window": 170,
+    "expired_time_window": 171,
     "spam_filtered": 12,
     "duplicate_exact": 18,
     "dedup_merged": 0,
-    "geo_whitelist_filtered": 152,
+    "geo_whitelist_filtered": 153,
     "crypto_or_excluded": 0,
     "political_opinion": 0,
-    "non_official_policy": 7
+    "non_official_policy": 8
   },
   "flagged": [
-    {
-      "event_class": "實際事件",
-      "category": "台灣半導體供應鏈政策",
-      "title": "美國為什麼打古巴？川普下令空襲哈瓦那，美股、輝達、台積電 ADR 與油價影響整理",
-      "source": "果仁家",
-      "pub_time": "2026-12-29 13:49",
-      "link": "https://news.google.com/rss/articles/CBMiU0FVX3lxTE1EY2hCNENJV1pYeGxQdmJubUlRNGdBZGFHMjFzZ24tNk10T1FUS0NvVXZ4eHMtOGFhdlhna2cyX0Y3NU9scVliTml2MmZYM0ZVRWF3?oc=5",
-      "impact": "直接牽動台股最大權值股與電子族群開盤定價"
-    },
     {
       "event_class": "實際事件",
       "category": "重大地緣衝突",
@@ -54,6 +45,10 @@
     },
     {
       "title": "台股開盤漲逾350點！盤中飆漲480點 台積電漲25元至2145元",
+      "reason": "非官方政策預告（僅媒體報導）"
+    },
+    {
+      "title": "費半領軍台股強彈近600點 台積電、環球晶同步走高重返3萬8",
       "reason": "非官方政策預告（僅媒體報導）"
     },
     {
