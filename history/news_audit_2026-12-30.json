@@ -1,0 +1,64 @@
+{
+  "date": "2026-12-30",
+  "generated_at": "2026-12-30 03:39:05",
+  "counts": {
+    "expired_time_window": 170,
+    "spam_filtered": 12,
+    "duplicate_exact": 18,
+    "dedup_merged": 0,
+    "geo_whitelist_filtered": 152,
+    "crypto_or_excluded": 0,
+    "political_opinion": 0,
+    "non_official_policy": 7
+  },
+  "flagged": [
+    {
+      "event_class": "實際事件",
+      "category": "台灣半導體供應鏈政策",
+      "title": "美國為什麼打古巴？川普下令空襲哈瓦那，美股、輝達、台積電 ADR 與油價影響整理",
+      "source": "果仁家",
+      "pub_time": "2026-12-29 13:49",
+      "link": "https://news.google.com/rss/articles/CBMiU0FVX3lxTE1EY2hCNENJV1pYeGxQdmJubUlRNGdBZGFHMjFzZ24tNk10T1FUS0NvVXZ4eHMtOGFhdlhna2cyX0Y3NU9scVliTml2MmZYM0ZVRWF3?oc=5",
+      "impact": "直接牽動台股最大權值股與電子族群開盤定價"
+    },
+    {
+      "event_class": "實際事件",
+      "category": "重大地緣衝突",
+      "title": "美軍空襲古巴美股挫 費半逆勢收漲 台股上漲逾千點拚站穩38K",
+      "source": "緯來新聞網",
+      "pub_time": "2026-12-29 11:31",
+      "link": "https://news.google.com/rss/articles/CBMihgFBVV95cUxNQXkzQmRZbVhZRDZYNjViaHV0aEg0R09Hc1ZpMVRORTRGcFp4aDQ3WFpxWG85NS1UQldIWF9WS1I4Z2RDMFpzOWtnYXN1ZlRKR0c2WDloSkFnMy1KTUxvOEVPdm1ZbDZRaVNmVlB6b1RLZVVvWGpsalR3cFFWVjZrWjlWOEVGZw?oc=5",
+      "impact": "引發全球資金避險與台股外資短線波動"
+    }
+  ],
+  "excluded": [
+    {
+      "title": "台指期夜盤崩跌近300點！美股4大指數開低狹幅震盪 費半跌1%、台積電ADR下滑0.46%",
+      "reason": "非官方政策預告（僅媒體報導）"
+    },
+    {
+      "title": "快訊／美股開盤費半、那指、台積電ADR小跌 台指期夜盤39K拉鋸戰",
+      "reason": "非官方政策預告（僅媒體報導）"
+    },
+    {
+      "title": "【即時新聞】台積電盤中強勢上漲35元領軍上攻，費半收紅帶動大盤醞釀反彈！",
+      "reason": "非官方政策預告（僅媒體報導）"
+    },
+    {
+      "title": "台股收盤／漲逾900點收復月線！台積電漲20元 成交量縮5271億",
+      "reason": "非官方政策預告（僅媒體報導）"
+    },
+    {
+      "title": "美軍炸古巴、美股收黑 台股照樣噴逾700點 台積電漲25元至2145 股民「這樣說」",
+      "reason": "非官方政策預告（僅媒體報導）"
+    },
+    {
+      "title": "台股開盤漲逾350點！盤中飆漲480點 台積電漲25元至2145元",
+      "reason": "非官方政策預告（僅媒體報導）"
+    },
+    {
+      "title": "US Strike On Cuba, Chip Export Curbs Cloud Market’s Santa Rally As Fed Minutes Loom: 3 Charts To Watch This Week",
+      "reason": "非官方政策預告（僅媒體報導）"
+    }
+  ]
+}
