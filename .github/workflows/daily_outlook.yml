@@ -1,53 +1,57 @@
-name: 每日台股盤前儀表板與持股雷達自動更新
+name: Daily TW Premarket Dashboard V3.0
 
 on:
   schedule:
-    # 台灣時間 05:37 (UTC 21:37) 與 06:47 (UTC 22:47) 雙時段，避開 UTC 00:00 尖峰延遲，確保 08:30 前鎖定盤前快照
-    - cron: '37 21 * * *'
-    - cron: '47 22 * * *'
+    - cron: '37 21 * * 0-4'   # 台灣 05:37（週一至週五）
+    - cron: '15 23 * * 0-4'   # 台灣 07:15（週一至週五）
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  update-dashboard:
+  build-and-publish:
     runs-on: ubuntu-latest
     steps:
-      - name: 檢出儲存庫
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: 設定 Python 環境
+      - name: Set up Python 3.11
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
-      - name: 安裝必要套件
+      - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install pandas yfinance requests pytest
 
-      - name: 執行盤前多空推演 (V2.4) 與持股低檔買點雷達
+      - name: Run V3.0 unit tests
+        run: pytest -v test_v3_model.py
+
+      - name: Build V3.0 dashboard
         run: |
           python build_tw_outlook.py
-          python build_holdings_radar.py
           cp tw_premarket_dashboard.html index.html
 
-      - name: 寄送每日盤前摘要 Email（每日限寄一次，未設定 Secrets 則自動略過）
+      - name: Build holdings radar
+        run: |
+          if [ -f build_holdings_radar.py ]; then python build_holdings_radar.py; fi
+
+      - name: Send premarket summary email (if configured)
         env:
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
         run: |
-          python send_premarket_email.py
+          if [ -f send_premarket_email.py ]; then python send_premarket_email.py; fi
 
-      - name: 提交並推送最新儀表板與盤前歷史鎖定紀錄
+      - name: Commit and push updated dashboard & append-only history
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add tw_premarket_dashboard.html index.html holdings_radar.html holdings_radar_history.csv history/
-          if git diff --staged --quiet; then
-            echo "無變更，略過提交"
-          else
-            git commit -m "自動更新台股盤前儀表板 V2.4、持股雷達與歷史鎖定快照"
+          git add index.html tw_premarket_dashboard.html holdings_radar.html history/
+          if ! git diff --cached --quiet; then
+            git commit -m "Auto update V3.0 dashboard $(date -u +'%Y-%m-%d %H:%M UTC')"
             git push
           fi

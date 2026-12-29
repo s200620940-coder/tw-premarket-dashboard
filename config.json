@@ -1,4 +1,7 @@
 {
+  "model_version": "V3.0",
+  "param_version": "V3.0-20270104",
+  "official_forward_start_date": "2027-01-04",
   "premarket_lock_time": "08:30",
   "news_lookback_hours": 48,
   "news_dedup_similarity": 0.45,
@@ -8,15 +11,35 @@
     "technical": 0.20,
     "news": 0.15
   },
+  "tw_weights_no_news": {
+    "overnight": 0.471,
+    "chips": 0.294,
+    "technical": 0.235,
+    "news": 0.0
+  },
+  "us_tech_weights": {
+    "market": 0.55,
+    "technical": 0.30,
+    "news": 0.15
+  },
+  "us_tech_weights_no_news": {
+    "market": 0.647,
+    "technical": 0.353,
+    "news": 0.0
+  },
   "overnight_sub_weights": {
     "TSM": 0.30,
     "^SOX": 0.22,
-    "^IXIC": 0.12,
-    "^GSPC": 0.08,
     "NQ=F": 0.16,
-    "ES=F": 0.12
+    "^IXIC": 0.12,
+    "ES=F": 0.12,
+    "^GSPC": 0.08
   },
   "signal_thresholds": {
+    "bull_min": 56,
+    "bear_max": 44
+  },
+  "legacy_signal_thresholds": {
     "bull_min": 60,
     "bear_max": 39
   },
