@@ -1,0 +1,266 @@
+{
+  "date": "2026-12-30",
+  "source": "trial_2026",
+  "trial_2026": true,
+  "model_version": "V3.0",
+  "param_version": "V3.0-20270104",
+  "slot": "intraday",
+  "generated_at": "2026-12-30 10:10:17",
+  "data_cutoff": "2026-12-30 10:10 (Asia/Taipei)",
+  "validation_passed": true,
+  "field_completeness": {
+    "overnight": true,
+    "chips": true,
+    "technical": true,
+    "night": true,
+    "us_market": true,
+    "us_technical": true
+  },
+  "field_timestamps": {
+    "overnight": "2026-12-29",
+    "chips": "2026-12-29",
+    "night": "2026-12-30 04:59:59",
+    "us_market": "2026-12-29"
+  },
+  "calendar_state": {
+    "date": "2026-12-30",
+    "twse_open": true,
+    "taifex_open": true,
+    "taifex_desync": false,
+    "us_prev_date": "2026-12-29",
+    "us_prev_open": true,
+    "should_write_history": true,
+    "us_dst": false
+  },
+  "locked_premarket": false,
+  "raw_score": 34.45,
+  "score": 34,
+  "direction": "偏空",
+  "legacy_direction": "偏空",
+  "confidence": "低",
+  "expected_gap": "-1.76% ~ -0.00%",
+  "expected_gap_mid": -0.8814,
+  "gap_half_width": 0.88,
+  "in_gap_range": null,
+  "sub_scores": {
+    "overnight": 29.7,
+    "chips": 64.2,
+    "technical": 19.0,
+    "news": 18.1
+  },
+  "conflicts": [
+    "隔夜美股與昨日台股法人籌碼背離",
+    "外資現貨與期貨淨部位變化出現期現背離",
+    "預期開盤逼近上方均線反壓",
+    "外資期貨未平倉歷史不足 60 日（目前 2 日），L 標記資料不足並降信心度"
+  ],
+  "missing_sources": [],
+  "baseline_dir": "偏空",
+  "baseline_open_hit": "⏳ 待結算",
+  "geo_bear_count": 1,
+  "foreign_bn": 224.44,
+  "trust_bn": 83.23,
+  "foreign_oi_net": -101994,
+  "actual_gap_pct": null,
+  "actual_close_pct": null,
+  "actual_intraday_pct": null,
+  "open_hit": "⏳ 待結算",
+  "close_hit": "⏳ 待結算",
+  "intraday_hit": "⏳ 待結算",
+  "legacy_open_hit": "⏳ 待結算",
+  "legacy_close_hit": "⏳ 待結算",
+  "legacy_intraday_hit": "⏳ 待結算",
+  "tech_raw_score": 43.77,
+  "tech_score": 44,
+  "tech_direction": "偏空",
+  "tech_legacy_direction": "觀望",
+  "tech_confidence": "中",
+  "qqq_actual_close_pct": null,
+  "qqq_actual_intraday_pct": null,
+  "tech_close_hit": "⏳ 待結算",
+  "tech_intraday_hit": "⏳ 待結算",
+  "raw_inputs": {
+    "market_quotes": {
+      "0050.TW": {
+        "date": "2026-12-30",
+        "close": 90.4000015258789,
+        "pct_change": 1.7445
+      },
+      "2330.TW": {
+        "date": "2026-12-30",
+        "close": 2140.0,
+        "pct_change": 0.0
+      },
+      "AAPL": {
+        "date": "2026-12-29",
+        "close": 343.4,
+        "pct_change": -0.1047
+      },
+      "AMZN": {
+        "date": "2026-12-29",
+        "close": 273.99,
+        "pct_change": -0.0182
+      },
+      "AVGO": {
+        "date": "2026-12-29",
+        "close": 397.98,
+        "pct_change": -1.5193
+      },
+      "DX-Y.NYB": {
+        "date": "2026-12-29",
+        "close": 106.7959976196289,
+        "pct_change": 0.3722
+      },
+      "ES=F": {
+        "date": "2026-12-29",
+        "close": 7460.25,
+        "pct_change": -0.2674
+      },
+      "GOOGL": {
+        "date": "2026-12-29",
+        "close": 285.55,
+        "pct_change": -1.5888
+      },
+      "META": {
+        "date": "2026-12-29",
+        "close": 722.07,
+        "pct_change": -0.9656
+      },
+      "MSFT": {
+        "date": "2026-12-29",
+        "close": 461.84,
+        "pct_change": -0.4076
+      },
+      "NQ=F": {
+        "date": "2026-12-29",
+        "close": 28070.5,
+        "pct_change": -0.4054
+      },
+      "NVDA": {
+        "date": "2026-12-29",
+        "close": 140.11,
+        "pct_change": -1.2267
+      },
+      "QQQ": {
+        "date": "2026-12-29",
+        "close": 674.72,
+        "pct_change": -0.582
+      },
+      "TSM": {
+        "date": "2026-12-29",
+        "close": 342.59,
+        "pct_change": -1.5631
+      },
+      "TWD=X": {
+        "date": "2026-12-30",
+        "close": 33.03099822998047,
+        "pct_change": -0.0898
+      },
+      "^GSPC": {
+        "date": "2026-12-29",
+        "close": 7393.39990234375,
+        "pct_change": -0.3447
+      },
+      "^IXIC": {
+        "date": "2026-12-29",
+        "close": 24936.33203125,
+        "pct_change": -0.615
+      },
+      "^SOX": {
+        "date": "2026-12-29",
+        "close": 9634.796875,
+        "pct_change": -1.9366
+      },
+      "^TNX": {
+        "date": "2026-12-29",
+        "close": 5.064000129699707,
+        "pct_change": 0.556
+      },
+      "^TWII": {
+        "date": "2026-12-30",
+        "close": 38660.1796875,
+        "pct_change": 2.0856
+      },
+      "^VIX": {
+        "date": "2026-12-29",
+        "close": 15.550000190734863,
+        "pct_change": 0.7777
+      }
+    },
+    "twse_institutional": {
+      "available": true,
+      "date": "2026-12-29",
+      "foreign_buy_bn": 2097.2,
+      "foreign_sell_bn": 1872.7,
+      "foreign_bn": 224.44,
+      "trust_buy_bn": 303.7,
+      "trust_sell_bn": 220.5,
+      "trust_bn": 83.23,
+      "dealer_bn": 73.43,
+      "total_bn": 381.1
+    },
+    "taifex_foreign_oi": {
+      "available": true,
+      "date": "2026-12-29",
+      "foreign_oi_net": -101994,
+      "foreign_day_chg": -3482
+    },
+    "taifex_txf_night": {
+      "available": true,
+      "symbol": "TXFA7-M",
+      "session": "台指期夜盤（臺指期017）",
+      "close": 38709.0,
+      "ref_price": 39079.0,
+      "change": -370.0,
+      "pct_change": -0.95,
+      "market_date": "20261229",
+      "market_time": "04:59:59",
+      "full_timestamp": "2026-12-30 04:59:59",
+      "has_volume": true,
+      "is_closed": true,
+      "source": "TAIFEX mis.taifex.com.tw getQuoteList (MarketType=1)",
+      "fetched_at": "2026-12-30 10:10:17",
+      "error_reason": null
+    },
+    "major_events": [
+      {
+        "event_class": "實際事件",
+        "category": "台灣半導體供應鏈政策",
+        "title": "美國空襲古巴、美債殖利率攀升! 美股費半跌近2％、台積電ADR下跌1.56%",
+        "source": "Yahoo新聞",
+        "pub_time": "2026-12-30 08:29",
+        "link": "https://news.google.com/rss/articles/CBMiggNBVV95cUxPeklwX3lwbVFycDBCVUZGRm1VTDQ5dXBVbTg0N1lsREFNNkdNM2tfQlM5UU8wam56MGNFb0lYLURjTHFyV2FZek5EMEdFT09sYk9hbm1jTWloOHkzVGhoQ01NMTFkdGgwRmx1MUFCVk1YZ3JFMFAtNUg5amc3U2N6SERWRW5rb01mS1hGUkRfc2UzYmVrck1XREVUOUJWNXdpMXpoVjRSSVpQSUFISk84OC13OWEzenFDZ29Wak5pblAxalRxdzhFYnNlRVpfX042Z21Mb05lV2V2ZW4tckViWVRKRV83NTNyOHIyU2FwMk1XbzI5TmRQUEJZdERlaTVibmJNSjNNbktBU1lDRjJxYmlsS0pqTjBSSE9HOG1Wb0xKTU9xVVJCd094NjNoTEVyLU1ORHpGT0xRNXJrZUtOOC1UWlpoTkRMbndMTkxFTy1qdnE0RzNJSjJYVEh3VkRrUTRUdHppby1VNlRSMzhtUFYwbGdRb1FCY244ZXpyS2lYdw?oc=5",
+        "impact": "直接牽動台股最大權值股與電子族群開盤定價"
+      },
+      {
+        "event_class": "實際事件",
+        "category": "能源／航運供應衝擊",
+        "title": "Iran warns Seoul over expanding naval operations near Strait of Hormuz",
+        "source": "Al Jazeera",
+        "pub_time": "2026-12-30 07:47",
+        "link": "https://news.google.com/rss/articles/CBMisgFBVV95cUxQdXRNODJUbThaUXVRSEs1RXl6b1NBbHp2UWxUbFd5eU9OakRRNGVMcnV1MjdlSnZXNTBnYlFNMExuaGxyS3QxMEhTcnhheEMzdm9yaUJ2VjZDTDVxTG9aWE9sY2JISU4zUkpaY1JDLWVpNzQ5MXBmZzhkeThsdEFLNjd5T1pRV1JnaXotbmp1dDZoU0JtWEJHNlh2QXRLYVBzc2VDTkpUV1ZBR2dVRG5rdkdR0gG3AUFVX3lxTE1mQS0tUmlSZlY3SXVJc0NqWktJMVFpX1NtS0Nfd2ItTXB5UDBDdWVQZXgtU2xKUWJETnVPRWZXeHNQSGRKUGlLeUN3cXFlcTl0Yk80TE54UDVzMUZUbi1uOHFjaG1OdndLck1CMDduMnhmODZEWDdMZWtRRXRhYzhScGcxb0c3aUx3a2ZVbWNHWkpvY0p5aVpsZDV1S2ZtTk5xamdxTlZsTkJ6clJzWUJPVHhGUEFQOA?oc=5",
+        "impact": "推升通膨預期並衝擊能源進口國企業毛利"
+      },
+      {
+        "event_class": "實際事件",
+        "category": "能源／航運供應衝擊",
+        "title": "Tanker hit by projectile in Strait of Hormuz, UKMTO says",
+        "source": "Middle East Eye",
+        "pub_time": "2026-12-30 06:47",
+        "link": "https://news.google.com/rss/articles/CBMipgFBVV95cUxPTFNoUExNUDFvM0ZSRTc3eXYtcDItR045S0l3S3ZJeldxOHpXQUNuMU82WXdfV0F5QnhCdW84c3N6Y1BPX2NrN0NjVmpRQWU5ZDlTbWtXMXJTeTF1cWRtejZKTW8yOGhNS3V3bWRHOXZqRmQzSnlwcGpRYlFWbUxyY2Z3LTRWYWtjd01PdDBaX2lkcmpYRzBBeHBVZzRMSHlhbWRVQkF3?oc=5",
+        "impact": "推升通膨預期並衝擊能源進口國企業毛利"
+      }
+    ],
+    "news_audit_counts": {
+      "expired_time_window": 175,
+      "spam_filtered": 13,
+      "duplicate_exact": 16,
+      "dedup_merged": 0,
+      "geo_whitelist_filtered": 147,
+      "crypto_or_excluded": 0,
+      "political_opinion": 0,
+      "non_official_policy": 2
+    },
+    "rollover_events": []
+  }
+}

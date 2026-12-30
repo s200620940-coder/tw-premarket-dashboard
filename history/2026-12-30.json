@@ -13,7 +13,7 @@
   "expected_gap": "-1.71% ~ -0.05%",
   "expected_gap_mid": -0.88,
   "gap_half_width": 0.83,
-  "in_gap_range": null,
+  "in_gap_range": false,
   "sub_scores": {
     "overnight": 30.0,
     "chips": 84.9,
@@ -21,15 +21,15 @@
     "news": 58.1
   },
   "baseline_dir": "偏空",
-  "baseline_open_hit": "⏳ 待結算",
+  "baseline_open_hit": "❌ 失準",
   "txf_night_status": "OK",
   "geo_bear_count": 0,
   "foreign_oi_net": -98632,
-  "actual_gap_pct": null,
-  "actual_close_pct": null,
-  "open_hit": "⏳ 待結算",
-  "close_hit": "⏳ 待結算",
-  "hit": "⏳ 待結算",
+  "actual_gap_pct": 2.24,
+  "actual_close_pct": 2.09,
+  "open_hit": "➖ 觀望",
+  "close_hit": "➖ 觀望",
+  "hit": "➖ 觀望",
   "tech_direction": "偏空",
   "tech_score": 29,
   "qqq_actual_close_pct": null,
@@ -207,5 +207,10 @@
       "non_official_policy": 7
     },
     "rollover_flags": {}
-  }
+  },
+  "actual_intraday_pct": -0.15,
+  "legacy_open_hit": "➖ 觀望",
+  "legacy_close_hit": "➖ 觀望",
+  "intraday_hit": "➖ 觀望",
+  "legacy_intraday_hit": "➖ 觀望"
 }

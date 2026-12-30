@@ -1,67 +1,52 @@
 {
   "date": "2026-12-30",
-  "generated_at": "2026-12-30 04:40:47",
+  "generated_at": "2026-12-30 10:10:17",
   "counts": {
-    "expired_time_window": 173,
-    "spam_filtered": 12,
-    "duplicate_exact": 19,
+    "expired_time_window": 175,
+    "spam_filtered": 13,
+    "duplicate_exact": 16,
     "dedup_merged": 0,
-    "geo_whitelist_filtered": 151,
+    "geo_whitelist_filtered": 147,
     "crypto_or_excluded": 0,
     "political_opinion": 0,
-    "non_official_policy": 8
+    "non_official_policy": 2
   },
   "flagged": [
     {
       "event_class": "實際事件",
+      "category": "台灣半導體供應鏈政策",
+      "title": "美國空襲古巴、美債殖利率攀升! 美股費半跌近2％、台積電ADR下跌1.56%",
+      "source": "Yahoo新聞",
+      "pub_time": "2026-12-30 08:29",
+      "link": "https://news.google.com/rss/articles/CBMiggNBVV95cUxPeklwX3lwbVFycDBCVUZGRm1VTDQ5dXBVbTg0N1lsREFNNkdNM2tfQlM5UU8wam56MGNFb0lYLURjTHFyV2FZek5EMEdFT09sYk9hbm1jTWloOHkzVGhoQ01NMTFkdGgwRmx1MUFCVk1YZ3JFMFAtNUg5amc3U2N6SERWRW5rb01mS1hGUkRfc2UzYmVrck1XREVUOUJWNXdpMXpoVjRSSVpQSUFISk84OC13OWEzenFDZ29Wak5pblAxalRxdzhFYnNlRVpfX042Z21Mb05lV2V2ZW4tckViWVRKRV83NTNyOHIyU2FwMk1XbzI5TmRQUEJZdERlaTVibmJNSjNNbktBU1lDRjJxYmlsS0pqTjBSSE9HOG1Wb0xKTU9xVVJCd094NjNoTEVyLU1ORHpGT0xRNXJrZUtOOC1UWlpoTkRMbndMTkxFTy1qdnE0RzNJSjJYVEh3VkRrUTRUdHppby1VNlRSMzhtUFYwbGdRb1FCY244ZXpyS2lYdw?oc=5",
+      "impact": "直接牽動台股最大權值股與電子族群開盤定價"
+    },
+    {
+      "event_class": "實際事件",
       "category": "能源／航運供應衝擊",
-      "title": "Oil Prices Rise as Fresh Tanker Attacks Rock the Strait of Hormuz",
-      "source": "Crude Oil Prices Today | OilPrice.com",
-      "pub_time": "2026-12-29 14:30",
-      "link": "https://news.google.com/rss/articles/CBMivgFBVV95cUxPM19iT2Q5akVsd0JTaHZYYVB4dEFSejJiQnNUcEdPZE9mMlBra1lIWlVsOTR6T3NCNHhsUzJESklFVEkyX2hJaU9MajFRM3BiVDVQYWJLMV9LeEtHSW1XQUk0X0M2RWM1NFNoeFRiaEp0cWxyUzI5RGZ1LWNYY2phSUxhSWt6SnpKT00tNE9YUFBlN0Q2QWFWbGxobXNrVjR6T2FpSHZYcHNjS2x6V05DQnMzVVA2QTA1T1ROc1l30gHDAUFVX3lxTFA1WUhkZ1k5b0g4WjlhVGgxX2hqYi1iMEJKc0RvcWxqRDEybmtxb3RjaGVHN3ByaGIxSU9sQTBXWDI2UXFITXBFZy1FSDVkR2FMbUpULURaanFzZGc4Y2tqRUFrcHVTc1RHOExJOGNWR0FTVFBNSzhJREhDeVFjNV9NcjJqNENfNHBjR1pLYmd0Nk1KbERqLTFYSmZ1b1RmWVJNaTBsNDFyc1BHY09aa1dYaHNha2lyVjNob2lyUzJYN2RDZw?oc=5",
+      "title": "Iran warns Seoul over expanding naval operations near Strait of Hormuz",
+      "source": "Al Jazeera",
+      "pub_time": "2026-12-30 07:47",
+      "link": "https://news.google.com/rss/articles/CBMisgFBVV95cUxQdXRNODJUbThaUXVRSEs1RXl6b1NBbHp2UWxUbFd5eU9OakRRNGVMcnV1MjdlSnZXNTBnYlFNMExuaGxyS3QxMEhTcnhheEMzdm9yaUJ2VjZDTDVxTG9aWE9sY2JISU4zUkpaY1JDLWVpNzQ5MXBmZzhkeThsdEFLNjd5T1pRV1JnaXotbmp1dDZoU0JtWEJHNlh2QXRLYVBzc2VDTkpUV1ZBR2dVRG5rdkdR0gG3AUFVX3lxTE1mQS0tUmlSZlY3SXVJc0NqWktJMVFpX1NtS0Nfd2ItTXB5UDBDdWVQZXgtU2xKUWJETnVPRWZXeHNQSGRKUGlLeUN3cXFlcTl0Yk80TE54UDVzMUZUbi1uOHFjaG1OdndLck1CMDduMnhmODZEWDdMZWtRRXRhYzhScGcxb0c3aUx3a2ZVbWNHWkpvY0p5aVpsZDV1S2ZtTk5xamdxTlZsTkJ6clJzWUJPVHhGUEFQOA?oc=5",
       "impact": "推升通膨預期並衝擊能源進口國企業毛利"
     },
     {
       "event_class": "實際事件",
-      "category": "重大地緣衝突",
-      "title": "美軍空襲古巴美股挫 費半逆勢收漲 台股上漲逾千點拚站穩38K",
-      "source": "緯來新聞網",
-      "pub_time": "2026-12-29 11:31",
-      "link": "https://news.google.com/rss/articles/CBMihgFBVV95cUxNQXkzQmRZbVhZRDZYNjViaHV0aEg0R09Hc1ZpMVRORTRGcFp4aDQ3WFpxWG85NS1UQldIWF9WS1I4Z2RDMFpzOWtnYXN1ZlRKR0c2WDloSkFnMy1KTUxvOEVPdm1ZbDZRaVNmVlB6b1RLZVVvWGpsalR3cFFWVjZrWjlWOEVGZw?oc=5",
-      "impact": "引發全球資金避險與台股外資短線波動"
+      "category": "能源／航運供應衝擊",
+      "title": "Tanker hit by projectile in Strait of Hormuz, UKMTO says",
+      "source": "Middle East Eye",
+      "pub_time": "2026-12-30 06:47",
+      "link": "https://news.google.com/rss/articles/CBMipgFBVV95cUxPTFNoUExNUDFvM0ZSRTc3eXYtcDItR045S0l3S3ZJeldxOHpXQUNuMU82WXdfV0F5QnhCdW84c3N6Y1BPX2NrN0NjVmpRQWU5ZDlTbWtXMXJTeTF1cWRtejZKTW8yOGhNS3V3bWRHOXZqRmQzSnlwcGpRYlFWbUxyY2Z3LTRWYWtjd01PdDBaX2lkcmpYRzBBeHBVZzRMSHlhbWRVQkF3?oc=5",
+      "impact": "推升通膨預期並衝擊能源進口國企業毛利"
     }
   ],
   "excluded": [
     {
-      "title": "台指期夜盤崩跌近300點！美股4大指數開低狹幅震盪 費半跌1%、台積電ADR下滑0.46%",
+      "title": "美股科技股賣壓持續！費半重挫190點、台積電ADR摔1.56% 台指期夜盤跌370點",
       "reason": "非官方政策預告（僅媒體報導）"
     },
     {
-      "title": "快訊／美股開盤費半、那指、台積電ADR小跌 台指期夜盤39K拉鋸戰",
-      "reason": "非官方政策預告（僅媒體報導）"
-    },
-    {
-      "title": "【即時新聞】台積電盤中強勢上漲35元領軍上攻，費半收紅帶動大盤醞釀反彈！",
-      "reason": "非官方政策預告（僅媒體報導）"
-    },
-    {
-      "title": "台股收盤／漲逾900點收復月線！台積電漲20元 成交量縮5271億",
-      "reason": "非官方政策預告（僅媒體報導）"
-    },
-    {
-      "title": "美軍炸古巴、美股收黑 台股照樣噴逾700點 台積電漲25元至2145 股民「這樣說」",
-      "reason": "非官方政策預告（僅媒體報導）"
-    },
-    {
-      "title": "台股開盤漲逾350點！盤中飆漲480點 台積電漲25元至2145元",
-      "reason": "非官方政策預告（僅媒體報導）"
-    },
-    {
-      "title": "費半領軍台股強彈近600點 台積電、環球晶同步走高重返3萬8",
-      "reason": "非官方政策預告（僅媒體報導）"
-    },
-    {
-      "title": "US Strike On Cuba, Chip Export Curbs Cloud Market’s Santa Rally As Fed Minutes Loom: 3 Charts To Watch This Week",
+      "title": "12/30 盤前：費半跌 1.94%、台積電 ADR 跌 1.56%，台股守 38,742 點月線",
       "reason": "非官方政策預告（僅媒體報導）"
     }
   ]
