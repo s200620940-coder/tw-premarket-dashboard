@@ -12,6 +12,6 @@
   "has_volume": true,
   "is_closed": true,
   "source": "TAIFEX mis.taifex.com.tw getQuoteList (MarketType=1)",
-  "fetched_at": "2026-12-30 10:10:17",
+  "fetched_at": "2026-12-30 11:30:19",
   "error_reason": null
 }

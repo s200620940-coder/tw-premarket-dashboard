@@ -1,12 +1,12 @@
 {
   "date": "2026-12-30",
-  "generated_at": "2026-12-30 10:10:17",
+  "generated_at": "2026-12-30 11:30:19",
   "counts": {
     "expired_time_window": 175,
     "spam_filtered": 13,
-    "duplicate_exact": 16,
+    "duplicate_exact": 18,
     "dedup_merged": 0,
-    "geo_whitelist_filtered": 147,
+    "geo_whitelist_filtered": 144,
     "crypto_or_excluded": 0,
     "political_opinion": 0,
     "non_official_policy": 2
@@ -17,7 +17,7 @@
       "category": "台灣半導體供應鏈政策",
       "title": "美國空襲古巴、美債殖利率攀升! 美股費半跌近2％、台積電ADR下跌1.56%",
       "source": "Yahoo新聞",
-      "pub_time": "2026-12-30 08:29",
+      "pub_time": "2026-12-30 08:31",
       "link": "https://news.google.com/rss/articles/CBMiggNBVV95cUxPeklwX3lwbVFycDBCVUZGRm1VTDQ5dXBVbTg0N1lsREFNNkdNM2tfQlM5UU8wam56MGNFb0lYLURjTHFyV2FZek5EMEdFT09sYk9hbm1jTWloOHkzVGhoQ01NMTFkdGgwRmx1MUFCVk1YZ3JFMFAtNUg5amc3U2N6SERWRW5rb01mS1hGUkRfc2UzYmVrck1XREVUOUJWNXdpMXpoVjRSSVpQSUFISk84OC13OWEzenFDZ29Wak5pblAxalRxdzhFYnNlRVpfX042Z21Mb05lV2V2ZW4tckViWVRKRV83NTNyOHIyU2FwMk1XbzI5TmRQUEJZdERlaTVibmJNSjNNbktBU1lDRjJxYmlsS0pqTjBSSE9HOG1Wb0xKTU9xVVJCd094NjNoTEVyLU1ORHpGT0xRNXJrZUtOOC1UWlpoTkRMbndMTkxFTy1qdnE0RzNJSjJYVEh3VkRrUTRUdHppby1VNlRSMzhtUFYwbGdRb1FCY244ZXpyS2lYdw?oc=5",
       "impact": "直接牽動台股最大權值股與電子族群開盤定價"
     },
@@ -26,17 +26,8 @@
       "category": "能源／航運供應衝擊",
       "title": "Iran warns Seoul over expanding naval operations near Strait of Hormuz",
       "source": "Al Jazeera",
-      "pub_time": "2026-12-30 07:47",
+      "pub_time": "2026-12-30 07:53",
       "link": "https://news.google.com/rss/articles/CBMisgFBVV95cUxQdXRNODJUbThaUXVRSEs1RXl6b1NBbHp2UWxUbFd5eU9OakRRNGVMcnV1MjdlSnZXNTBnYlFNMExuaGxyS3QxMEhTcnhheEMzdm9yaUJ2VjZDTDVxTG9aWE9sY2JISU4zUkpaY1JDLWVpNzQ5MXBmZzhkeThsdEFLNjd5T1pRV1JnaXotbmp1dDZoU0JtWEJHNlh2QXRLYVBzc2VDTkpUV1ZBR2dVRG5rdkdR0gG3AUFVX3lxTE1mQS0tUmlSZlY3SXVJc0NqWktJMVFpX1NtS0Nfd2ItTXB5UDBDdWVQZXgtU2xKUWJETnVPRWZXeHNQSGRKUGlLeUN3cXFlcTl0Yk80TE54UDVzMUZUbi1uOHFjaG1OdndLck1CMDduMnhmODZEWDdMZWtRRXRhYzhScGcxb0c3aUx3a2ZVbWNHWkpvY0p5aVpsZDV1S2ZtTk5xamdxTlZsTkJ6clJzWUJPVHhGUEFQOA?oc=5",
-      "impact": "推升通膨預期並衝擊能源進口國企業毛利"
-    },
-    {
-      "event_class": "實際事件",
-      "category": "能源／航運供應衝擊",
-      "title": "Tanker hit by projectile in Strait of Hormuz, UKMTO says",
-      "source": "Middle East Eye",
-      "pub_time": "2026-12-30 06:47",
-      "link": "https://news.google.com/rss/articles/CBMipgFBVV95cUxPTFNoUExNUDFvM0ZSRTc3eXYtcDItR045S0l3S3ZJeldxOHpXQUNuMU82WXdfV0F5QnhCdW84c3N6Y1BPX2NrN0NjVmpRQWU5ZDlTbWtXMXJTeTF1cWRtejZKTW8yOGhNS3V3bWRHOXZqRmQzSnlwcGpRYlFWbUxyY2Z3LTRWYWtjd01PdDBaX2lkcmpYRzBBeHBVZzRMSHlhbWRVQkF3?oc=5",
       "impact": "推升通膨預期並衝擊能源進口國企業毛利"
     }
   ],
