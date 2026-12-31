@@ -32,8 +32,8 @@
   "hit": "➖ 觀望",
   "tech_direction": "偏空",
   "tech_score": 29,
-  "qqq_actual_close_pct": null,
-  "tech_close_hit": "⏳ 待結算",
+  "qqq_actual_close_pct": -0.75,
+  "tech_close_hit": "✅ 命中",
   "raw_inputs": {
     "market_quotes": {
       "0050.TW": {
@@ -212,5 +212,7 @@
   "legacy_open_hit": "➖ 觀望",
   "legacy_close_hit": "➖ 觀望",
   "intraday_hit": "➖ 觀望",
-  "legacy_intraday_hit": "➖ 觀望"
+  "legacy_intraday_hit": "➖ 觀望",
+  "qqq_actual_intraday_pct": 0.25,
+  "tech_intraday_hit": "❌ 失準"
 }

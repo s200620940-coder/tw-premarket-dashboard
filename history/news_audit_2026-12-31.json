@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-31",
+  "generated_at": "2026-12-31 09:54:44",
+  "counts": {
+    "expired_time_window": 193,
+    "spam_filtered": 26,
+    "duplicate_exact": 22,
+    "dedup_merged": 0,
+    "geo_whitelist_filtered": 138,
+    "crypto_or_excluded": 0,
+    "political_opinion": 0,
+    "non_official_policy": 0
+  },
+  "flagged": [],
+  "excluded": []
+}

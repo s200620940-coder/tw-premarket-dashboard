@@ -1,0 +1,235 @@
+{
+  "date": "2026-12-31",
+  "source": "trial_2026",
+  "trial_2026": true,
+  "model_version": "V3.0",
+  "param_version": "V3.0-20270104",
+  "slot": "intraday",
+  "generated_at": "2026-12-31 09:54:44",
+  "data_cutoff": "2026-12-31 09:54 (Asia/Taipei)",
+  "validation_passed": true,
+  "field_completeness": {
+    "overnight": true,
+    "chips": true,
+    "technical": true,
+    "night": true,
+    "us_market": true,
+    "us_technical": true
+  },
+  "field_timestamps": {
+    "overnight": "2026-12-30",
+    "chips": "2026-12-30",
+    "night": "2026-12-31 04:59:59",
+    "us_market": "2026-12-30"
+  },
+  "calendar_state": {
+    "date": "2026-12-31",
+    "twse_open": true,
+    "taifex_open": true,
+    "taifex_desync": false,
+    "us_prev_date": "2026-12-30",
+    "us_prev_open": true,
+    "should_write_history": true,
+    "us_dst": false
+  },
+  "locked_premarket": false,
+  "raw_score": 29.31,
+  "score": 29,
+  "direction": "偏空",
+  "legacy_direction": "偏空",
+  "confidence": "中",
+  "expected_gap": "-2.42% ~ -0.66%",
+  "expected_gap_mid": -1.5426,
+  "gap_half_width": 0.88,
+  "in_gap_range": null,
+  "sub_scores": {
+    "overnight": 23.9,
+    "chips": 18.1,
+    "technical": 53.0,
+    "news": 30.8
+  },
+  "conflicts": [
+    "外資期貨未平倉歷史不足 60 日（目前 3 日），L 標記資料不足並降信心度"
+  ],
+  "missing_sources": [],
+  "baseline_dir": "偏空",
+  "baseline_open_hit": "⏳ 待結算",
+  "geo_bear_count": 0,
+  "foreign_bn": -164.41,
+  "trust_bn": 19.6,
+  "foreign_oi_net": -104552,
+  "actual_gap_pct": null,
+  "actual_close_pct": null,
+  "actual_intraday_pct": null,
+  "open_hit": "⏳ 待結算",
+  "close_hit": "⏳ 待結算",
+  "intraday_hit": "⏳ 待結算",
+  "legacy_open_hit": "⏳ 待結算",
+  "legacy_close_hit": "⏳ 待結算",
+  "legacy_intraday_hit": "⏳ 待結算",
+  "tech_raw_score": 38.58,
+  "tech_score": 39,
+  "tech_direction": "偏空",
+  "tech_legacy_direction": "偏空",
+  "tech_confidence": "高",
+  "qqq_actual_close_pct": null,
+  "qqq_actual_intraday_pct": null,
+  "tech_close_hit": "⏳ 待結算",
+  "tech_intraday_hit": "⏳ 待結算",
+  "raw_inputs": {
+    "market_quotes": {
+      "0050.TW": {
+        "date": "2026-12-31",
+        "close": 90.5999984741211,
+        "pct_change": -0.2203
+      },
+      "2330.TW": {
+        "date": "2026-12-31",
+        "close": 2145.0,
+        "pct_change": -1.3793
+      },
+      "AAPL": {
+        "date": "2026-12-30",
+        "close": 339.98,
+        "pct_change": -0.9959
+      },
+      "AMZN": {
+        "date": "2026-12-30",
+        "close": 271.84,
+        "pct_change": -0.7847
+      },
+      "AVGO": {
+        "date": "2026-12-30",
+        "close": 393.69,
+        "pct_change": -1.0779
+      },
+      "DX-Y.NYB": {
+        "date": "2026-12-30",
+        "close": 106.97799682617188,
+        "pct_change": 0.1573
+      },
+      "ES=F": {
+        "date": "2026-12-30",
+        "close": 7386.5,
+        "pct_change": -0.9188
+      },
+      "GOOGL": {
+        "date": "2026-12-30",
+        "close": 282.05,
+        "pct_change": -1.2257
+      },
+      "META": {
+        "date": "2026-12-30",
+        "close": 705.19,
+        "pct_change": -2.3377
+      },
+      "MSFT": {
+        "date": "2026-12-30",
+        "close": 462.17,
+        "pct_change": 0.0715
+      },
+      "NQ=F": {
+        "date": "2026-12-30",
+        "close": 27825.5,
+        "pct_change": -0.6968
+      },
+      "NVDA": {
+        "date": "2026-12-30",
+        "close": 136.67,
+        "pct_change": -2.4552
+      },
+      "QQQ": {
+        "date": "2026-12-30",
+        "close": 669.63,
+        "pct_change": -0.7544
+      },
+      "TSM": {
+        "date": "2026-12-30",
+        "close": 341.38,
+        "pct_change": -0.3532
+      },
+      "TWD=X": {
+        "date": "2026-12-31",
+        "close": 33.07899856567383,
+        "pct_change": 0.2212
+      },
+      "^GSPC": {
+        "date": "2026-12-30",
+        "close": 7331.43994140625,
+        "pct_change": -0.838
+      },
+      "^IXIC": {
+        "date": "2026-12-30",
+        "close": 24729.818359375,
+        "pct_change": -0.8282
+      },
+      "^SOX": {
+        "date": "2026-12-30",
+        "close": 9491.3505859375,
+        "pct_change": -1.4889
+      },
+      "^TNX": {
+        "date": "2026-12-30",
+        "close": 5.056000232696533,
+        "pct_change": -0.158
+      },
+      "^TWII": {
+        "date": "2026-12-31",
+        "close": 38732.48828125,
+        "pct_change": -0.1082
+      },
+      "^VIX": {
+        "date": "2026-12-30",
+        "close": 16.81999969482422,
+        "pct_change": 8.1672
+      }
+    },
+    "twse_institutional": {
+      "available": true,
+      "date": "2026-12-30",
+      "foreign_buy_bn": 1706.4,
+      "foreign_sell_bn": 1870.8,
+      "foreign_bn": -164.41,
+      "trust_buy_bn": 210.2,
+      "trust_sell_bn": 190.6,
+      "trust_bn": 19.6,
+      "dealer_bn": 64.05,
+      "total_bn": -80.76
+    },
+    "taifex_foreign_oi": {
+      "available": true,
+      "date": "2026-12-30",
+      "foreign_oi_net": -104552,
+      "foreign_day_chg": -2391
+    },
+    "taifex_txf_night": {
+      "available": true,
+      "symbol": "TXFA7-M",
+      "session": "台指期夜盤（臺指期017）",
+      "close": 38470.0,
+      "ref_price": 39190.0,
+      "change": -720.0,
+      "pct_change": -1.84,
+      "market_date": "20261230",
+      "market_time": "04:59:59",
+      "full_timestamp": "2026-12-31 04:59:59",
+      "has_volume": true,
+      "is_closed": true,
+      "source": "TAIFEX mis.taifex.com.tw getQuoteList (MarketType=1)",
+      "fetched_at": "2026-12-31 09:54:44",
+      "error_reason": null
+    },
+    "major_events": [],
+    "news_audit_counts": {
+      "expired_time_window": 193,
+      "spam_filtered": 26,
+      "duplicate_exact": 22,
+      "dedup_merged": 0,
+      "geo_whitelist_filtered": 138,
+      "crypto_or_excluded": 0,
+      "political_opinion": 0,
+      "non_official_policy": 0
+    },
+    "rollover_events": []
+  }
+}
