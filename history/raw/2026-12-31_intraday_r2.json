@@ -1,0 +1,263 @@
+{
+  "date": "2026-12-31",
+  "source": "trial_2026",
+  "trial_2026": true,
+  "model_version": "V3.0",
+  "param_version": "V3.0-20270104",
+  "slot": "intraday",
+  "generated_at": "2026-12-31 11:41:35",
+  "data_cutoff": "2026-12-31 11:41 (Asia/Taipei)",
+  "validation_passed": true,
+  "field_completeness": {
+    "overnight": true,
+    "chips": true,
+    "technical": true,
+    "night": true,
+    "us_market": true,
+    "us_technical": true
+  },
+  "field_timestamps": {
+    "overnight": "2026-12-30",
+    "chips": "2026-12-30",
+    "night": "2026-12-31 04:59:59",
+    "us_market": "2026-12-30"
+  },
+  "calendar_state": {
+    "date": "2026-12-31",
+    "twse_open": true,
+    "taifex_open": true,
+    "taifex_desync": false,
+    "us_prev_date": "2026-12-30",
+    "us_prev_open": true,
+    "should_write_history": true,
+    "us_dst": false
+  },
+  "locked_premarket": false,
+  "raw_score": 28.79,
+  "score": 29,
+  "direction": "偏空",
+  "legacy_direction": "偏空",
+  "confidence": "低",
+  "expected_gap": "-2.42% ~ -0.66%",
+  "expected_gap_mid": -1.5371,
+  "gap_half_width": 0.88,
+  "in_gap_range": null,
+  "sub_scores": {
+    "overnight": 24.6,
+    "chips": 18.1,
+    "technical": 53.0,
+    "news": 25.5
+  },
+  "conflicts": [
+    "外資期貨未平倉歷史不足 60 日（目前 3 日），L 標記資料不足並降信心度"
+  ],
+  "missing_sources": [],
+  "baseline_dir": "偏空",
+  "baseline_open_hit": "⏳ 待結算",
+  "geo_bear_count": 1,
+  "foreign_bn": -164.41,
+  "trust_bn": 19.6,
+  "foreign_oi_net": -104552,
+  "actual_gap_pct": null,
+  "actual_close_pct": null,
+  "actual_intraday_pct": null,
+  "open_hit": "⏳ 待結算",
+  "close_hit": "⏳ 待結算",
+  "intraday_hit": "⏳ 待結算",
+  "legacy_open_hit": "⏳ 待結算",
+  "legacy_close_hit": "⏳ 待結算",
+  "legacy_intraday_hit": "⏳ 待結算",
+  "tech_raw_score": 41.04,
+  "tech_score": 41,
+  "tech_direction": "偏空",
+  "tech_legacy_direction": "觀望",
+  "tech_confidence": "高",
+  "qqq_actual_close_pct": null,
+  "qqq_actual_intraday_pct": null,
+  "tech_close_hit": "⏳ 待結算",
+  "tech_intraday_hit": "⏳ 待結算",
+  "raw_inputs": {
+    "market_quotes": {
+      "0050.TW": {
+        "date": "2026-12-31",
+        "close": 91.05000305175781,
+        "pct_change": 0.2753
+      },
+      "2330.TW": {
+        "date": "2026-12-31",
+        "close": 2160.0,
+        "pct_change": -0.6897
+      },
+      "AAPL": {
+        "date": "2026-12-30",
+        "close": 339.9800109863281,
+        "pct_change": -0.9959
+      },
+      "AMZN": {
+        "date": "2026-12-30",
+        "close": 271.8399963378906,
+        "pct_change": -0.7847
+      },
+      "AVGO": {
+        "date": "2026-12-30",
+        "close": 393.69000244140625,
+        "pct_change": -1.0779
+      },
+      "DX-Y.NYB": {
+        "date": "2026-12-30",
+        "close": 106.96499633789062,
+        "pct_change": 0.1451
+      },
+      "ES=F": {
+        "date": "2026-12-30",
+        "close": 7389.5,
+        "pct_change": -0.8786
+      },
+      "GOOGL": {
+        "date": "2026-12-30",
+        "close": 282.04998779296875,
+        "pct_change": -1.2257
+      },
+      "META": {
+        "date": "2026-12-30",
+        "close": 705.1900024414062,
+        "pct_change": -2.3377
+      },
+      "MSFT": {
+        "date": "2026-12-30",
+        "close": 462.1700134277344,
+        "pct_change": 0.0715
+      },
+      "NQ=F": {
+        "date": "2026-12-30",
+        "close": 27863.5,
+        "pct_change": -0.5612
+      },
+      "NVDA": {
+        "date": "2026-12-30",
+        "close": 136.6699981689453,
+        "pct_change": -2.4552
+      },
+      "QQQ": {
+        "date": "2026-12-30",
+        "close": 669.6300048828125,
+        "pct_change": -0.7544
+      },
+      "TSM": {
+        "date": "2026-12-30",
+        "close": 341.3800048828125,
+        "pct_change": -0.3532
+      },
+      "TWD=X": {
+        "date": "2026-12-31",
+        "close": 33.066001892089844,
+        "pct_change": 0.1818
+      },
+      "^GSPC": {
+        "date": "2026-12-30",
+        "close": 7331.43994140625,
+        "pct_change": -0.838
+      },
+      "^IXIC": {
+        "date": "2026-12-30",
+        "close": 24729.818359375,
+        "pct_change": -0.8282
+      },
+      "^SOX": {
+        "date": "2026-12-30",
+        "close": 9491.3505859375,
+        "pct_change": -1.4889
+      },
+      "^TNX": {
+        "date": "2026-12-30",
+        "close": 5.056000232696533,
+        "pct_change": -0.158
+      },
+      "^TWII": {
+        "date": "2026-12-31",
+        "close": 38922.0390625,
+        "pct_change": -0.3938
+      },
+      "^VIX": {
+        "date": "2026-12-30",
+        "close": 16.81999969482422,
+        "pct_change": 8.1672
+      }
+    },
+    "twse_institutional": {
+      "available": true,
+      "date": "2026-12-30",
+      "foreign_buy_bn": 1706.4,
+      "foreign_sell_bn": 1870.8,
+      "foreign_bn": -164.41,
+      "trust_buy_bn": 210.2,
+      "trust_sell_bn": 190.6,
+      "trust_bn": 19.6,
+      "dealer_bn": 64.05,
+      "total_bn": -80.76
+    },
+    "taifex_foreign_oi": {
+      "available": true,
+      "date": "2026-12-30",
+      "foreign_oi_net": -104552,
+      "foreign_day_chg": -2391
+    },
+    "taifex_txf_night": {
+      "available": true,
+      "symbol": "TXFA7-M",
+      "session": "台指期夜盤（臺指期017）",
+      "close": 38470.0,
+      "ref_price": 39190.0,
+      "change": -720.0,
+      "pct_change": -1.84,
+      "market_date": "20261230",
+      "market_time": "04:59:59",
+      "full_timestamp": "2026-12-31 04:59:59",
+      "has_volume": true,
+      "is_closed": true,
+      "source": "TAIFEX mis.taifex.com.tw getQuoteList (MarketType=1)",
+      "fetched_at": "2026-12-31 11:41:35",
+      "error_reason": null
+    },
+    "major_events": [
+      {
+        "event_class": "實際事件",
+        "category": "重大地緣衝突",
+        "title": "Taiwan Recovers Chinese Surveillance Drone on an Island in Taiwan Strait",
+        "source": "The Maritime Executive",
+        "pub_time": "2026-12-31 09:10",
+        "link": "https://news.google.com/rss/articles/CBMisAFBVV95cUxOQXE1LXVfTmlWckRydE4tOVJaeUtlQW5pbWR3eUdHOF9KWW9uZ0ZhZDQxTmllWGg0N1RsM0NvREhlcU9MM1ViWlBZcTFJcVZiLW54aWpIUjVqT1RLU1pkaUcwZ3JLS0JhOUF6Z3dHc0huWkFkTzQ3VlV1a0taRU44bUFmQkQtT2RvVm9tbGl2eFpLa05tMHNhQjlHQ2hfblF6T0phQV95VDhjWGdzWm9XVQ?oc=5",
+        "impact": "引發全球資金避險與台股外資短線波動"
+      },
+      {
+        "event_class": "實際事件",
+        "category": "能源／航運供應衝擊",
+        "title": "Pipelines bypassing Strait of Hormuz provide critical outlets for Middle East crude oil",
+        "source": "U.S. Energy Information Administration (EIA) (.gov)",
+        "pub_time": "2026-12-30 22:04",
+        "link": "https://news.google.com/rss/articles/CBMiY0FVX3lxTFAtU0VXLWs0YWlqdnc2dFQwb19TOHJlQWlmYWZfbXVrakc4QkxIWlVnM0ZpZElXTHlRY0JydEpGSWdmVE93UHNkdGJWeHdaUUk4Rm9nSzZvd09DaHVKRUhUQlVtcw?oc=5",
+        "impact": "推升通膨預期並衝擊能源進口國企業毛利"
+      },
+      {
+        "event_class": "實際事件",
+        "category": "重大地緣衝突",
+        "title": "Ukraine war briefing: Russian airstrikes hit Kyiv ahead of New Year ceasefire",
+        "source": "The Guardian",
+        "pub_time": "2026-12-30 20:23",
+        "link": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxOSW1aOGprV3JlVGlsdkpla0h5Y043SUFhTWt6Mk1jdzJBWEpTX2NMQnJHRnV1VWNjdjBDMmVSRXlNMlV2M1prN2h2ek5RQXRDRnZ2cE45dllFeURNQjhpcTlMVm1aVEc2RWEtOEFVMmljenFnc0l5UmNIRFRmbnFCTzVhdUM0aXJCVXBtMUhhMFNJdm0xRnVQWWE1dlFYczF5NG9IZjlOYk5WMHp3Q2NMa09UWGxNd0hDMUw0c01TUy0?oc=5",
+        "impact": "引發全球資金避險與台股外資短線波動"
+      }
+    ],
+    "news_audit_counts": {
+      "expired_time_window": 193,
+      "spam_filtered": 29,
+      "duplicate_exact": 23,
+      "dedup_merged": 0,
+      "geo_whitelist_filtered": 138,
+      "crypto_or_excluded": 0,
+      "political_opinion": 0,
+      "non_official_policy": 0
+    },
+    "rollover_events": []
+  }
+}

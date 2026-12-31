@@ -1,16 +1,44 @@
 {
   "date": "2026-12-31",
-  "generated_at": "2026-12-31 09:54:44",
+  "generated_at": "2026-12-31 11:41:35",
   "counts": {
     "expired_time_window": 193,
-    "spam_filtered": 26,
-    "duplicate_exact": 22,
+    "spam_filtered": 29,
+    "duplicate_exact": 23,
     "dedup_merged": 0,
     "geo_whitelist_filtered": 138,
     "crypto_or_excluded": 0,
     "political_opinion": 0,
     "non_official_policy": 0
   },
-  "flagged": [],
+  "flagged": [
+    {
+      "event_class": "實際事件",
+      "category": "重大地緣衝突",
+      "title": "Taiwan Recovers Chinese Surveillance Drone on an Island in Taiwan Strait",
+      "source": "The Maritime Executive",
+      "pub_time": "2026-12-31 09:10",
+      "link": "https://news.google.com/rss/articles/CBMisAFBVV95cUxOQXE1LXVfTmlWckRydE4tOVJaeUtlQW5pbWR3eUdHOF9KWW9uZ0ZhZDQxTmllWGg0N1RsM0NvREhlcU9MM1ViWlBZcTFJcVZiLW54aWpIUjVqT1RLU1pkaUcwZ3JLS0JhOUF6Z3dHc0huWkFkTzQ3VlV1a0taRU44bUFmQkQtT2RvVm9tbGl2eFpLa05tMHNhQjlHQ2hfblF6T0phQV95VDhjWGdzWm9XVQ?oc=5",
+      "impact": "引發全球資金避險與台股外資短線波動"
+    },
+    {
+      "event_class": "實際事件",
+      "category": "能源／航運供應衝擊",
+      "title": "Pipelines bypassing Strait of Hormuz provide critical outlets for Middle East crude oil",
+      "source": "U.S. Energy Information Administration (EIA) (.gov)",
+      "pub_time": "2026-12-30 22:04",
+      "link": "https://news.google.com/rss/articles/CBMiY0FVX3lxTFAtU0VXLWs0YWlqdnc2dFQwb19TOHJlQWlmYWZfbXVrakc4QkxIWlVnM0ZpZElXTHlRY0JydEpGSWdmVE93UHNkdGJWeHdaUUk4Rm9nSzZvd09DaHVKRUhUQlVtcw?oc=5",
+      "impact": "推升通膨預期並衝擊能源進口國企業毛利"
+    },
+    {
+      "event_class": "實際事件",
+      "category": "重大地緣衝突",
+      "title": "Ukraine war briefing: Russian airstrikes hit Kyiv ahead of New Year ceasefire",
+      "source": "The Guardian",
+      "pub_time": "2026-12-30 20:23",
+      "link": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxOSW1aOGprV3JlVGlsdkpla0h5Y043SUFhTWt6Mk1jdzJBWEpTX2NMQnJHRnV1VWNjdjBDMmVSRXlNMlV2M1prN2h2ek5RQXRDRnZ2cE45dllFeURNQjhpcTlMVm1aVEc2RWEtOEFVMmljenFnc0l5UmNIRFRmbnFCTzVhdUM0aXJCVXBtMUhhMFNJdm0xRnVQWWE1dlFYczF5NG9IZjlOYk5WMHp3Q2NMa09UWGxNd0hDMUw0c01TUy0?oc=5",
+      "impact": "引發全球資金避險與台股外資短線波動"
+    }
+  ],
   "excluded": []
 }
