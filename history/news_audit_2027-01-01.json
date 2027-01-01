@@ -1,0 +1,29 @@
+{
+  "date": "2027-01-01",
+  "generated_at": "2027-01-01 10:05:08",
+  "counts": {
+    "expired_time_window": 202,
+    "spam_filtered": 21,
+    "duplicate_exact": 25,
+    "dedup_merged": 0,
+    "geo_whitelist_filtered": 168,
+    "crypto_or_excluded": 0,
+    "political_opinion": 0,
+    "non_official_policy": 3
+  },
+  "flagged": [],
+  "excluded": [
+    {
+      "title": "台股封關跌241點失守39K：台積電拖累八成，外資賣215億、空單小回補",
+      "reason": "非官方政策預告（僅媒體報導）"
+    },
+    {
+      "title": "【即時新聞】受美股費半下挫影響，台積電盤中最低下跌40元至2135元！",
+      "reason": "非官方政策預告（僅媒體報導）"
+    },
+    {
+      "title": "台股再見3萬9！台積電、聯發科扮要角 指數收漲301點",
+      "reason": "非官方政策預告（僅媒體報導）"
+    }
+  ]
+}

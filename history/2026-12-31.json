@@ -72,10 +72,10 @@
   "tech_direction": "偏空",
   "tech_legacy_direction": "偏空",
   "tech_confidence": "高",
-  "qqq_actual_close_pct": null,
-  "qqq_actual_intraday_pct": null,
-  "tech_close_hit": "⏳ 待結算",
-  "tech_intraday_hit": "⏳ 待結算",
+  "qqq_actual_close_pct": -1.06,
+  "qqq_actual_intraday_pct": -2.43,
+  "tech_close_hit": "✅ 命中",
+  "tech_intraday_hit": "✅ 命中",
   "raw_inputs": {
     "market_quotes": {
       "0050.TW": {
