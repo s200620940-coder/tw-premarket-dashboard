@@ -1,28 +1,38 @@
 {
   "date": "2027-01-01",
-  "generated_at": "2027-01-01 10:05:08",
+  "generated_at": "2027-01-01 11:47:26",
   "counts": {
-    "expired_time_window": 202,
-    "spam_filtered": 21,
-    "duplicate_exact": 25,
+    "expired_time_window": 207,
+    "spam_filtered": 20,
+    "duplicate_exact": 23,
     "dedup_merged": 0,
     "geo_whitelist_filtered": 168,
     "crypto_or_excluded": 0,
     "political_opinion": 0,
     "non_official_policy": 3
   },
-  "flagged": [],
+  "flagged": [
+    {
+      "event_class": "實際事件",
+      "category": "重大地緣衝突",
+      "title": "國防祕辛》96台海危機寫遺書待命轟炸中國 熊厚基上將的絕祕履歷",
+      "source": "自由軍武頻道",
+      "pub_time": "2027-01-01 10:35",
+      "link": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE9qTXlYa3RWRmJfNWROd3d0R1R4bXpIQUJjSUZNenJYVDdIbDZoX0JlOEJYTFFPTE1nN29SaGhWYl9PS290OGZLTGhrQlZEY050MlNoZjRzZEwwY3UwS1pzOA?oc=5",
+      "impact": "引發全球資金避險與台股外資短線波動"
+    }
+  ],
   "excluded": [
+    {
+      "title": "【即時新聞】美伊衝突對美股與油價有什麼影響?台股今日開盤與台積電的走勢分析",
+      "reason": "非官方政策預告（僅媒體報導）"
+    },
     {
       "title": "台股封關跌241點失守39K：台積電拖累八成，外資賣215億、空單小回補",
       "reason": "非官方政策預告（僅媒體報導）"
     },
     {
       "title": "【即時新聞】受美股費半下挫影響，台積電盤中最低下跌40元至2135元！",
-      "reason": "非官方政策預告（僅媒體報導）"
-    },
-    {
-      "title": "台股再見3萬9！台積電、聯發科扮要角 指數收漲301點",
       "reason": "非官方政策預告（僅媒體報導）"
     }
   ]
